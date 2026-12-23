@@ -141,9 +141,11 @@ textarea{min-height:84px;resize:vertical}
 .load{text-align:center;color:#666052;padding:30px}
 .res{max-height:170px;overflow-y:auto;display:flex;flex-direction:column;border:1.5px solid #EDE7DA;border-radius:12px}
 .res button{border:0;border-top:1px solid #EDE7DA;background:none;text-align:right;padding:9px 10px;font-weight:700}
+.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.gt{position:relative;border:0;padding:0;border-radius:12px;overflow:hidden;background:#E9E3D6;aspect-ratio:1;min-height:0}.gt img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}.gt small{position:absolute;bottom:0;inset-inline:0;padding:12px 6px 4px;color:#fff;font-weight:800;font-size:12px;text-align:start;background:linear-gradient(transparent,rgba(0,0,0,.72))}.gtv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#15140F;color:#fff;font-size:30px}
+.gv{position:fixed;inset:0;z-index:12;background:#15140F;color:#fff;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}.gvh{display:flex}.gv button{min-width:48px;min-height:48px;border:0;border-radius:12px;background:#2c2a22;color:#fff;font-weight:800;font-size:15px;padding:0 14px}.gvm{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.gvm .pimg,.gvm .vbox,.gvm video{width:100%;height:100%;object-fit:contain;background:none;border-radius:0}.gvt{padding:10px 2px;font-size:15px;line-height:1.45}.gvn{display:flex;justify-content:space-between;align-items:center}.gvn span{min-width:48px}
 .shot{width:100%;max-height:300px;object-fit:cover;border-radius:16px}
 .vbox{position:relative;border-radius:12px;overflow:hidden;background:#15140F}.vbox video{width:100%;height:280px;object-fit:cover;display:block}
-.vbadge{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;pointer-events:none}.vbox.full .vbadge{display:none}
+.vbadge{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;pointer-events:none}
 .jq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.jq button{border:1.5px solid #15140F;border-radius:16px;background:#FFFDF8;padding:10px 2px;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 3px 0 #15140F}.jq i{font-style:normal;font-size:24px}
 .jnow,.jnw{display:flex;flex-direction:column;gap:10px}
 details.card:not([open])>:not(summary){display:none!important}
@@ -237,7 +239,7 @@ const PLACE_VIDS = {
 function placeVids(p) {
   const v = PLACE_VIDS[p.name]; if (!v) return '';
   const row = x => '<a class="gym" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://www.instagram.com/reel/' + x[1] + '/"><div><b>▶ ' + esc(x[0]) + '</b><small>📍 צולם במקום' + (x[2] ? ' · 👥 בטיול הקבוצתי' : '') + ' · אינסטגרם</small></div><span>›</span></a>';
-  return '<div class="kick">VIDEO · 🎬 סרטונים מהמקום (' + v.length + ')</div>' + v.slice(0, 3).map(row).join('') +
+  return '<div class="kick">VIDEO · 🎬 סרטונים של סקיבה ארטס (' + v.length + ')</div>' + v.slice(0, 3).map(row).join('') +
     (v.length > 3 ? '<details><summary class="more" style="cursor:pointer">עוד ' + (v.length - 3) + ' סרטונים</summary>' + v.slice(3).map(row).join('') + '</details>' : '');
 }
 const airOf = t => { const m = /^✈️ ([^·]+) · /.exec(t || ''); return m ? m[1].trim() : ''; };
@@ -400,7 +402,7 @@ async function tpCheck() {
 setInterval(tpCheck, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(tpCheck, 1500); });
 function a11y(root) { (root || document).querySelectorAll('input[placeholder]:not([aria-label]),textarea[placeholder]:not([aria-label])').forEach(i => i.setAttribute('aria-label', i.placeholder)); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#gv')) galClose(); else closeSheet(); } });
 const LESS_MOTION = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const READS = { vidPart: 1, prices: 1, me: 1, wall: 1, places: 1, place: 1, board: 1, fighter: 1, journal: 1, tagList: 1, img: 1 };
@@ -426,7 +428,7 @@ function staleBar(on, e) { let b = $('#stale'); if (!on) { if (b) b.remove(); re
   b = document.createElement('button'); b.id = 'stale'; b.className = 'toast'; b.style.cssText = 'bottom:auto;top:10px;border:0;font-family:inherit';
   b.textContent = '📶 מציג מה ששמור בטלפון, לא הצלחתי להתעדכן. לחיצה = לנסות שוב'; b.onclick = () => { b.remove(); render(); }; document.body.appendChild(b); }
 
-const BUILD = '23.12 18:28';
+const BUILD = '23.12 19:16';
 try { if (localStorage.getItem('nm_build') !== BUILD) { Object.keys(localStorage).filter(k => k.indexOf('nmc_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('nm_build', BUILD); } } catch (e) {}
 
 
@@ -490,7 +492,7 @@ function busy(b, on) { if (!b) return; b.disabled = on; if (on) { b.dataset.t = 
 function bgFail(e) { try { api('logUse', 'כתיבה ברקע נכשלה', String(e && e.message || e).slice(0, 60)).catch(x => console.warn(x)); } catch (x) {} }
 function fail(e) { toast(errTxt(e, e && e.write), 4500); }
 function loadImgs(root) {
-  (root || document).querySelectorAll('img[data-f]').forEach(im => {
+  (root || document).querySelectorAll('img[data-f]').forEach(im => { const dt = im.closest('.gmore'); if (dt && !dt.open) return;
     const f = im.dataset.f; im.removeAttribute('data-f');
     if (S.imgs[f]) { im.src = S.imgs[f]; return; }
     imgGet(f).then(u => { S.imgs[f] = u; im.src = u; }).catch(() => im.remove());
@@ -551,7 +553,7 @@ function watchVids(root) {
 }
 function vplay(box) {
   clearTimeout(box._t); box.classList.add('full');
-  vidAttach(box).then(v => { v.controls = true; v.muted = false; try { v.currentTime = 0; } catch (x) {} const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }).catch(fail);
+  const bd = box.querySelector('.vbadge'); vidAttach(box).then(v => { if (!box.isConnected) return; if (bd) bd.style.display = 'none'; v.controls = true; v.muted = false; try { v.currentTime = 0; } catch (x) {} const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }).catch(fail);
 }
 
 function vidDur(f) { return new Promise(res => { const u = URL.createObjectURL(f), v = document.createElement('video'); let ok = 0; const done = d => { if (ok++) return; res(d || 0); };
@@ -1396,7 +1398,7 @@ function revHtml(r) {
   const d = new Date(r.t), when = d.getDate() + '.' + (d.getMonth() + 1) + '.' + String(d.getFullYear()).slice(2);
   return '<div class="ans"' + (stale ? ' style="opacity:.6"' : '') + '><div class="who">' + av(r.by, false) + esc(first(r.by)) + (r.rate ? ' <span class="stars">' + stars(r.rate) + '</span>' : '') + '<small>' + (r.dur && DUR[r.dur - 1] && r.dur > 1 ? DUR[r.dur - 1] + ' · ' : '') + 'נכתב ב-' + when + '</small></div>' +
     (stale ? '<div class="err" style="font-size:12.5px">⚠️ אנשים סימנו שזה כבר השתנה</div>' : v.yes ? '<small class="mut">✓ אומת ' + (v.yes > 1 ? 'ע״י ' + v.yes + ' ' : '') + ago(v.last) + '</small>' : '') +
-    (r.proof && (r.proof.media || r.proof.there) ? '<div class="proof">' + (r.proof.there ? '<span>🥊 היה פה באימון</span>' : '') + (r.proof.media ? '<span>📸 עם ' + (String(r.img).indexOf('v:') === 0 ? 'סרטון' : 'תמונה') + '</span>' : '') + '</div>' : '') +
+    (r.proof && (r.proof.media || r.proof.there) ? '<div class="proof">' + (r.proof.there ? '<span>🥊 היה פה באימון</span>' : '') + (r.proof.media ? '<span>📸 עם ' + (r.img ? (isVid(r.img) ? 'סרטון' : 'תמונה') : 'תמונה או סרטון') + '</span>' : '') + '</div>' : '') +
     (r.text ? '<div class="txt">' + esc(r.text) + '</div>' : '') + media(r.img) +
     (r.text ? '<div class="jl" style="justify-content:flex-start;gap:14px"><small class="mut">עדיין נכון?</small><button onclick="verifyRev(this,\'' + esc(r.key) + '\',1)"' + (v.mine === 'כן' ? ' style="color:#1f7a3a"' : '') + '>✓ כן</button><button onclick="verifyRev(this,\'' + esc(r.key) + '\',0)"' + (v.mine === 'לא' ? ' style="color:#DC1E1E"' : '') + '>✗ כבר לא</button></div>' : '') + '</div>';
 }
@@ -1432,13 +1434,16 @@ function placeFactsBind(o, p) { o.querySelectorAll('[data-pf]').forEach(b => b.o
 async function placeOne(id, focus) {
   const o = sheet(head('…') + '<div class="load">טוען…</div>');
   try {
-    const p = await api('place', id);
+    const p = await api('place', id), wl = p.gal ? null : await apiC('wall', 'all').catch(() => S.wallData); if (!o.isConnected) return;
+    const gal = plGal(p, wl), pub = {};
+    gal.forEach(x => pub[x.img] = 1);
+    p.revs = p.revs.map(r => Object.assign({}, r, { img: '', proof: r.proof && { there: r.proof.there, media: !!pub[r.img] } }));
     o.querySelector('.sheet').innerHTML = head((p.logo ? '' : KIND_ICON[p.kind] + ' ') + esc(p.name)) + (p.logo ? '<div class="gl" style="display:flex;align-items:center;gap:10px">' + plogo(p).replace('class="plogo"', 'class="plogo" style="width:56px;height:56px;flex-basis:56px"') + '<div class="mut">' + esc(p.kind) + ' · ' + esc(p.area) + '</div></div>' : '') +
       '<div class="mut">' + (p.logo ? '' : esc(p.kind) + ' · ' + esc(p.area)) + (p.about ? (p.logo ? '' : ' · ') + esc(p.about) : '') + '</div>' + placeInfoHtml(p) +
       (p.tags && p.tags.length ? '<div class="mut" style="font-size:12.5px">🏷️ מה יש פה: ' + p.tags.map(esc).join(' · ') + '</div>' : '') +
       (placeFit(p).length ? '<span class="fit" style="align-self:flex-start">✓ מתאים לך: ' + esc(fitTxt(placeFit(p))) + '</span>' : '') +
       (p.skiba ? '<span class="ver" style="align-self:flex-start">✔ מאומת סקיבה</span>' : '') +
-      '<button class="btn or" onclick="recommend(\'' + p.id + '\')">✍️ לכתוב המלצה על המקום</button>' + gqBtn(p) + placeVids(p) +
+      '<button class="btn or" onclick="recommend(\'' + p.id + '\')">✍️ לכתוב המלצה על המקום</button>' + gqBtn(p) + galHtml(p, gal) + placeVids(p) +
       '<div class="kick">REVIEWS · המלצות (' + p.revs.length + ')</div>' +
       (p.kind === 'שדה תעופה' && p.revs.some(r => airOf(r.text)) ? '<div class="chips" id="al"><button class="s" data-a="">הכל</button>' +
         Array.from(new Set(p.revs.map(r => airOf(r.text)).filter(Boolean))).map(a => '<button data-a="' + esc(a) + '">✈️ ' + esc(a) + '</button>').join('') + '</div>' : '') +
@@ -1448,8 +1453,25 @@ async function placeOne(id, focus) {
     o.querySelectorAll('#al button').forEach(b => b.onclick = () => { o.querySelectorAll('#al button').forEach(x => x.classList.toggle('s', x === b));
       o.querySelector('#rv').innerHTML = p.revs.filter(r => !b.dataset.a || airOf(r.text) === b.dataset.a).map(revHtml).join(''); loadImgs(o); watchVids(o); });
     loadImgs(o);
-  } catch (e) { closeSheet(); fail(e); }
+  } catch (e) { if (!o.isConnected) return; closeSheet(); fail(e); }
 }
+
+
+let GAL = [];
+const plGal = (p, w) => (p.gal || ((w && w.posts) || []).filter(x => x.img && x.kind !== 'הישג' && x.place === p.name)).map(x => ({ img: String(x.img), by: x.by, byId: x.byId, t: x.t, text: x.text || '' }));
+const isVid = m => String(m).indexOf('v:') === 0;
+function galHtml(p, L) { GAL = L; const nV = L.filter(x => isVid(x.img)).length, nP = L.length - nV, cnt = [nP ? (nP > 1 ? nP + ' תמונות' : 'תמונה אחת') : '', nV ? (nV > 1 ? nV + ' סרטונים' : 'סרטון אחד') : ''].filter(Boolean).join(' · ');
+  const tile = (x, i) => '<button class="gt" onclick="galOpen(' + i + ')" aria-label="' + (isVid(x.img) ? 'סרטון' : 'תמונה') + ' של ' + esc(first(x.by)) + '">' + (isVid(x.img) ? '<span class="gtv">▶</span>' : '<img data-f="' + esc(x.img) + '" alt="">') + '<small>' + esc(first(x.by)) + '</small></button>';
+  return '<div id="gal"><div class="kick">PHOTOS · 📸 תמונות וסרטונים של מטיילים</div>' + (L.length ? '<div class="mut">' + cnt + '</div><div class="ggrid">' + L.slice(0, 6).map(tile).join('') + '</div>' + (L.length > 6 ? '<details class="gmore" ontoggle="loadImgs(this)"><summary class="more" style="cursor:pointer">עוד ' + (L.length > 7 ? (L.length - 6) + (L.slice(6).some(x => isVid(x.img)) ? ' תמונות וסרטונים' : ' תמונות') : isVid(L[6].img) ? 'סרטון אחד' : 'תמונה אחת') + '</summary><div class="ggrid">' + L.slice(6).map((x, i) => tile(x, i + 6)).join('') + '</div></details>' : '')
+    : '<div class="mut">עוד אין תמונות מפה. היית כאן? תמונה אחת תראה לבא אחריך איך זה נראה.</div>') +
+    '<button class="btn line" id="galadd" onclick="dayShare(\'' + esc(p.id) + '\')">📸 להוסיף תמונה' + (S.me && S.me.v64 ? ' או סרטון' : '') + ' מהמקום</button></div>'; }
+
+function galClose() { const g = $('#gv'); if (g) g.remove(); }
+function galOpen(i) { const x = GAL[i]; if (!x) return; galClose(); const d = new Date(x.t), g = document.createElement('div'); g.id = 'gv'; g.className = 'gv'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', 'צפייה בתמונה');
+  const nav = (j, t, l) => GAL[j] ? '<button onclick="galOpen(' + j + ')" aria-label="' + l + '">' + t + '</button>' : '<span></span>';
+  g.innerHTML = '<div class="gvh"><button onclick="galClose()" aria-label="סגירה">✕</button></div><div class="gvm">' + media(x.img) + '</div><div class="gvt"><b>' + esc(first(x.by)) + '</b> · ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + String(d.getFullYear()).slice(2) + (x.text ? '<div>' + esc(x.text.length > 220 ? x.text.slice(0, 220) + '…' : x.text) + '</div>' : '') + '</div>' +
+    (GAL.length > 1 ? '<div class="gvn">' + nav(i - 1, '→ הקודם', 'הקודם') + '<small>' + (i + 1) + ' מתוך ' + GAL.length + '</small>' + nav(i + 1, 'הבא ←', 'הבא') + '</div>' : '');
+  $('#ov').appendChild(g); loadImgs(g); const v = g.querySelector('.vbox'); if (v) vidAttach(v).catch(e => console.warn(e)); }
 
 async function recommend(pid) {
   try { await placesList(); } catch (e) { return fail(e); }
@@ -1615,6 +1637,7 @@ function navInit() { if (NAV.on) return; NAV.on = 1; try { const g = navHist(); 
 function navNote(t, back) { if (back || t === S.tab) return; NAV.y[S.tab] = window.scrollY; NAV.stack.push(S.tab); if (NAV.stack.length > 20) NAV.stack.shift(); }
 function navBack() {
   navPush();
+  if ($('#gv')) return galClose();
   if ($('#ov')) return closeSheet();
   const t = NAV.stack.pop();
   if (!t) return toast('זה המסך הראשון. ליציאה: מסך הבית של הטלפון', 2200);
@@ -6336,18 +6359,20 @@ function tdMove() { return REMOTE || !(S.me && S.me.admin) || S.as || !TOK ? '' 
 
 
 let DS_UP = 0;
-function dayShare() {
+
+function dayShare(pid) {
   if (DS_UP) return toast('עדיין מעלה את הקודם. עוד רגע אפשר שוב');
-  const show = m => {
-    if (m.v && m.dur > 15.5) return sheet(head('הסרטון ארוך מדי') + '<div class="ptxt">הסרטון ' + Math.round(m.dur) + ' שניות. על הקיר עד 15 שניות.</div><div class="mut">באייפון: בתמונות פותחים את הסרטון ← עריכה ← גוררים את הקצוות. ואז מעלים שוב.</div><button class="btn" onclick="closeSheet();dayShare()">לבחור שוב</button>');
-    const tr = ((JS.data || {}).items || []).find(i => i.kind === 'אימון' && i.place && jTDay(i.t) === jTDay(Date.now())), pl = tr && jPlaceRow(tr.place);
-    const o = sheet(head('🖼️ העלה מהיום') + (m.v ? '<video class="shot" src="' + m.url + '" muted autoplay loop playsinline></video>' : '<img class="shot" src="' + m.img + '" alt="">') + '<input id="tx" maxlength="300" placeholder="משפט אחד (לא חובה)">' +
-      (pl ? '<div class="chips"><button class="s" id="dsp">📍 ' + jBdi(pl.name) + '</button></div>' : '') + '<button class="btn or" id="go">לשתף בקיר</button><div class="mut">כל מי שבאפליקציה יראה את זה, עם השם שלך.' + (pl ? ' לא רוצה שיראו את המקום? לחיצה על 📍 מסירה אותו.' : '') + '</div>');
-    const c = o.querySelector('#dsp'); if (c) c.onclick = () => c.classList.toggle('s');
+  const show = async m => {
+    if (pid && !jPlaceRow(pid)) try { await placesList(); } catch (e) { return fail(e); }
+    if (m.v && m.dur > 15.5) return sheet(head('הסרטון ארוך מדי') + '<div class="ptxt">הסרטון ' + Math.round(m.dur) + ' שניות. על הקיר עד 15 שניות.</div><div class="mut">באייפון: בתמונות פותחים את הסרטון ← עריכה ← גוררים את הקצוות. ואז מעלים שוב.</div><button class="btn" onclick="closeSheet();dayShare(' + (pid ? '\'' + esc(pid) + '\'' : '') + ')">לבחור שוב</button>');
+    const tr = ((JS.data || {}).items || []).find(i => i.kind === 'אימון' && i.place && jTDay(i.t) === jTDay(Date.now())), plId = pid || (tr && tr.place), pl = plId && jPlaceRow(plId);
+    const o = sheet(head(pid ? '📸 מתוך ' + esc(pl ? pl.name : 'המקום') : '🖼️ העלה מהיום') + (m.v ? '<video class="shot" src="' + m.url + '" muted autoplay loop playsinline></video>' : '<img class="shot" src="' + m.img + '" alt="">') + '<input id="tx" maxlength="300" placeholder="משפט אחד (לא חובה)">' +
+      (pl ? '<div class="chips"><button class="s" id="dsp">📍 ' + jBdi(pl.name) + '</button></div>' : '') + '<button class="btn or" id="go">' + (pid ? 'לפרסם לכולם, גם בדף המקום' : 'לשתף בקיר') + '</button><div class="mut">כל מי שבאפליקציה יראה את זה, עם השם שלך.' + (pl ? ' לא רוצה שיראו את המקום? לחיצה על 📍 מסירה אותו.' : '') + '</div>');
+    const c = o.querySelector('#dsp'); if (c) c.onclick = () => { const on = c.classList.toggle('s'); if (pid) o.querySelector('#go').textContent = on ? 'לפרסם לכולם, גם בדף המקום' : 'לשתף בקיר'; };
     o.querySelector('#go').onclick = async e => { const b = e.target; if (DS_UP) return; DS_UP = 1; busy(b, 1); if (m.v) b.textContent = 'מעלה סרטון (' + Math.max(1, Math.round(m.mb)) + ' MB)…';
       try { const vid = m.v ? m.id || (m.id = await upVid(m.form)) : '';
-        await api('post', { kind: 'פוסט', text: o.querySelector('#tx').value.trim(), img: m.v ? '' : m.img, vid: vid, place: c && c.classList.contains('s') ? tr.place : '' });
-        tpMark('story:' + jTDay(Date.now()), 'done'); toast('✅ עלה לקיר', 3000); if (o.isConnected) { closeSheet(); S.wf = 'all'; go('wall'); } }
+        await api('post', { kind: 'פוסט', text: o.querySelector('#tx').value.trim(), img: m.v ? '' : m.img, vid: vid, place: c && c.classList.contains('s') ? plId : '' });
+        tpMark('story:' + jTDay(Date.now()), 'done'); toast('✅ עלה לקיר', 3000); if (o.isConnected) { closeSheet(); if (pid && c && c.classList.contains('s')) return placeOne(pid); S.wf = 'all'; go('wall'); } }
       catch (x) { fail(x); busy(b, 0); } finally { DS_UP = 0; } }; };
   if (S.me && S.me.v64) pickMedia(show); else pickImg(u => show({ img: u }));
 }
