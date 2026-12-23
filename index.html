@@ -426,7 +426,7 @@ function staleBar(on, e) { let b = $('#stale'); if (!on) { if (b) b.remove(); re
   b = document.createElement('button'); b.id = 'stale'; b.className = 'toast'; b.style.cssText = 'bottom:auto;top:10px;border:0;font-family:inherit';
   b.textContent = '📶 מציג מה ששמור בטלפון, לא הצלחתי להתעדכן. לחיצה = לנסות שוב'; b.onclick = () => { b.remove(); render(); }; document.body.appendChild(b); }
 
-const BUILD = '23.12 17:08';
+const BUILD = '23.12 18:28';
 try { if (localStorage.getItem('nm_build') !== BUILD) { Object.keys(localStorage).filter(k => k.indexOf('nmc_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('nm_build', BUILD); } } catch (e) {}
 
 
@@ -821,8 +821,8 @@ function cmnGyms(id) {
   const tp = ((w.town && w.town.ppl) || []).find(x => x.id === id); ((tp && tp.plans) || []).forEach(p => add(p.gym, p.date, 0));
   if (id === me) {
     const it = (typeof JS !== 'undefined' && JS.data && JS.data.items) || [];
-    it.forEach(i => { if (i.kind === 'אימון' && i.cat) add(i.cat, cmnDay(i.t), 1);
-      if (i.kind === 'פתק' && i.cat === 'תוכנית') { const m = String(i.text).match(/^🥊 אימון ב-(.+?) · (\d{4}-\d\d-\d\d)/); if (m) add(m[1], m[2], 0); } });
+    const live = typeof jPlanRows === 'function' ? jPlanRows(JS.data) : it; it.forEach(i => { if (i.kind === 'אימון' && i.cat) add(i.cat, cmnDay(i.t), 1);
+      if (i.kind === 'פתק' && i.cat === 'תוכנית' && live.includes(i)) { const m = String(i.text).match(/^🥊 אימון ב-(.+?) · (\d{4}-\d\d-\d\d)/); if (m) add(m[1], m[2], 0); } });
     (S.placeList || []).forEach(p => { if (p.mine && p.kind === 'מכון') add(p.name, '', 1); });
   } else ((CMN.f[id] || {}).places || []).forEach(n => add(n, '', 1, 0));
   return L;
@@ -4214,14 +4214,14 @@ function jAns() { const o = {}, it = (JS.data || {}).items || []; it.forEach(i =
   if (lodge) { set('hotel_booked', 'כן'); const st = [['Agoda', /agoda/i], ['Booking', /booking/i], ['Airbnb', /airbnb/i]].find(x => x[1].test(lodge.text)); if (st) set('hotel_via', st[0]); }
 
 
-  if (it.some(i => i.kind === 'פתק' && i.cat === 'תוכנית' && /^🥊/.test(i.text))) set('gym_city', 'כן, יש לי מכון');
+  if (jPlanRows().some(i => /^🥊/.test(i.text))) set('gym_city', 'כן, יש לי מכון');
   if (it.some(i => (i.kind === 'ולוג' || i.kind === 'יום') && jTDay(i.t) === jTDay(Date.now()))) ['day_rate', 'day_best', 'day_tip', 'day_food_reco'].forEach(k => set(k, 'מהוולוג'));
   if (o.land || o.arrive_how) { set('flight_time', 'עבר'); set('checkin_rate', 'עבר'); }
   if (o.land === 'התעכבה' && o.land_min) set('delay_note', o.land_min);
 
   const rv = it.find(i => i.kind === 'תשובה' && /^gr:.+:go$/.test(i.cat) && jTDay(i.t) === jTDay(Date.now()));
   if (rv) set('trained_today', rv.text === 'לא הלכתי' ? 'לא' : 'כן');
-  if (it.some(i => i.kind === 'פתק' && i.cat === 'תוכנית' && (String(i.text).match(/· (\d{4}-\d\d-\d\d \d\d:\d\d)/) || [])[1] > jDate(Date.now()) + ' ' + new Date().toTimeString().slice(0, 5) && String(i.text).indexOf(jDate(Date.now())) >= 0)) set('trained_today', 'מתוכנן');
+  if (jPlanRows().some(i => (String(i.text).match(/· (\d{4}-\d\d-\d\d \d\d:\d\d)/) || [])[1] > jDate(Date.now()) + ' ' + new Date().toTimeString().slice(0, 5) && String(i.text).indexOf(jDate(Date.now())) >= 0)) set('trained_today', 'מתוכנן');
 
   const fw = String(o.flight_when || '').split('|')[0], outT = /T\d/.test(fw) ? new Date(fw).getTime() : 0, tr = outT && it.find(i => i.kind === 'הוצאה' && i.cat === 'תחבורה' && i.t > outT && i.t < outT + 24 * 36e5);
   if (tr) { const how = /רכבת|train|BTS|MRT|קו (?:ה)?(?:אדום|כחול|ירוק)/i.test(tr.text) ? 'רכבת' : /grab/i.test(tr.text) ? 'Grab' : /bolt/i.test(tr.text) ? 'Bolt' : /מונית|taxi/i.test(tr.text) ? 'מונית מונה' : /אוטובוס|bus/i.test(tr.text) ? 'אוטובוס' : '';
@@ -4885,7 +4885,9 @@ function jAreas() {
 const J_REV = [['go', 'הגעת לאימון?', ['הגעתי בזמן', 'באיחור', 'לא הלכתי']], ['wake', 'היה קשה לקום?', ['בכלל לא', 'קצת', 'מאוד']],
   ['way', 'הדרך לקחה', ['כמו שחשבתי', 'יותר', 'פחות']], ['stars', 'איך היה האימון?', ['★', '★★', '★★★', '★★★★', '★★★★★']],
   ['welcome', 'איך קיבלו אותך (ישראלים)?', ['בחום', 'רגיל', 'קר']], ['reviews', 'מה שכתוב בגוגל נכון?', ['נכון', 'חלקית', 'לא', 'לא בדקתי']], ['reco', 'היית ממליץ לבא אחריך?', ['כן', 'תלוי', 'לא']]];
-function jPlansAll(d) { return ((d || JS.data || {}).items || []).filter(i => i.kind === 'פתק' && i.cat === 'תוכנית').map(i => { const m = String(i.text).match(J_PLAN_RX);
+
+function jPlanRows(d) { const it = (d || JS.data || {}).items || [], off = {}; it.forEach(i => { if (i.kind === 'סימון' && i.cat === 'תוכנית') off[String(i.text).split(' ')[0]] = 1; }); return it.filter(i => i.kind === 'פתק' && i.cat === 'תוכנית' && !off[i.id]); }
+function jPlansAll(d) { return jPlanRows(d).map(i => { const m = String(i.text).match(J_PLAN_RX);
   return m && { id: i.id, gym: m[1], date: m[2], time: m[3], min: +m[4] || 0, place: i.place || '', at: new Date(m[2] + 'T' + m[3]).getTime(), mt: i.t }; }).filter(Boolean); }
 
 function jRevWhen(p) { const t = new Date(p.at), h = t.getHours(), D = x => jDate(x - 4 * 36e5), n = Date.now(), d = D(p.at), z = x => String(x).padStart(2, '0');
@@ -5073,7 +5075,7 @@ function jRouteNow() { const a = jAns(), now = Date.now(), fs = jFlights(), back
 const J_PLAN_RX = /^🥊 אימון ב-(.+?) · (\d{4}-\d\d-\d\d) (\d\d:\d\d)(?: · (\d+) דק׳ דרך)?/;
 function jPlanTrain(d) {
   const now = jDate(Date.now() - 4 * 36e5), seen = {};
-  return ((d || JS.data || {}).items || []).filter(i => i.kind === 'פתק' && i.cat === 'תוכנית').map(i => { const m = String(i.text).match(J_PLAN_RX);
+  return jPlanRows(d).map(i => { const m = String(i.text).match(J_PLAN_RX);
     return m && { id: i.id, t: i.t, gym: m[1], date: m[2], time: m[3], min: +m[4] || 0, place: i.place || '' }; })
     .filter(x => x && x.date >= now && !seen[x.date] && (seen[x.date] = 1)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0] || null;
 }
@@ -5281,7 +5283,7 @@ function jPlanIcs(id) { const p = jPlanTrain(); if (!p) return toast('אין ת�
 function jEveTarget(now) { const d = new Date(now || Date.now()), h = d.getHours(); return h >= 20 ? jDate(+d + 864e5) : h < 2 ? jDate(+d) : ''; }
 const jDayAdd = (d, n) => jDate(new Date(d + 'T12:00:00').getTime() + n * 864e5);
 function jDayHeb(d) { const n = new Date(d + 'T12:00:00'), dn = jDayName(d); return (/\//.test(dn) ? '' : dn + ' · ') + 'יום ' + 'אבגדהוש'[n.getDay()] + '׳ ' + d.slice(8, 10) + '.' + d.slice(5, 7); }
-function jEvePlanned(d, date) { return ((d || {}).items || []).some(i => i.kind === 'פתק' && i.cat === 'תוכנית' && String(i.text).indexOf(date) >= 0); }
+function jEvePlanned(d, date) { return jPlanRows(d || {}).some(i => String(i.text).indexOf(date) >= 0); }
 
 function jEveLeft(t, tg) { return t && t.to ? Math.max(1, Math.min(7, Math.round((new Date(t.to + 'T12:00:00') - new Date(tg + 'T12:00:00')) / 864e5) + 1)) : 7; }
 tpAdd({ when: async () => {
@@ -5693,8 +5695,6 @@ function jMoment() {
   o.querySelector('#go').onclick = e => go(e, 0); o.querySelector('#wall').onclick = e => go(e, 1);
 }
 
-
-
 function jAmt(t) { const m = t.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:בת|באט|baht|thb|฿)/i) || t.match(/(?:฿|thb)\s*(\d[\d,]*(?:\.\d+)?)/i); if (m) return +m[1].replace(/,/g, '');
   const all = t.match(/\d[\d,]*(?:\.\d+)?/g); return all ? +all[all.length - 1].replace(/,/g, '') : 0; }
 
@@ -5722,7 +5722,7 @@ function jRules(t, ctx) {
     if (amt) { money = true; acts.push({ t: 'ans', id: qc, text: String(amt), ph: qq.ph, quiet: 1 }); exp('תחבורה', arrive ? 'הנסיעה מהשדה' : 'הנסיעה לשדה', i => /שדה/.test(i.text)); }
   }
 
-  if (!money && amt && has(/מלון|לינה|הוסטל|airbnb|agoda|booking|לילה|לילות/)) { money = true; exp('לינה', 'המלון'); }
+  if (!money && amt && !ride && has(/מלון|לינה|הוסטל|airbnb|agoda|booking|לילות/)) { money = true; const e = lastExp('לינה'); exp('לינה', 'המלון', e && (ctx.now || Date.now()) - e.t > 4 * 864e5 && !has(/ולא|במקום|בסוף|בעצם|תתקן|טעות/) ? () => false : null); }
 
   const fl = has(/טיס[הת]|המראה|flight/);
   if (fl && time) {
@@ -5734,7 +5734,8 @@ function jRules(t, ctx) {
   if (!money && amt && fl && has(/עלה|עלתה|מחיר|שילמתי|כרטיס/)) { money = true; exp('טיסות', 'כרטיס הטיסה'); }
 
   if (date && !fl && has(/חוזר|נשאר|מאריך|הארכתי|עד ה?-?\d/) && ctx.trip) {
-    const y = (ctx.trip.to || ctx.trip.from || '').slice(0, 4) || new Date().getFullYear(), to = y + '-' + ('0' + date[2]).slice(-2) + '-' + ('0' + date[1]).slice(-2);
+    const y = (ctx.trip.to || ctx.trip.from || '').slice(0, 4) || new Date().getFullYear(); let to = y + '-' + ('0' + date[2]).slice(-2) + '-' + ('0' + date[1]).slice(-2);
+    if (ctx.trip.from && to < ctx.trip.from) to = (+y + 1) + to.slice(4);
     if (to !== ctx.trip.to) acts.push({ t: 'trip', to: to, label: '🏠 הטיול: חוזר ב-' + date[1] + '.' + date[2] + (ctx.trip.to ? ' (היה ' + ctx.trip.to.slice(8, 10) + '.' + ctx.trip.to.slice(5, 7) + ')' : '') });
   }
 
@@ -5743,41 +5744,217 @@ function jRules(t, ctx) {
   if (!money && amt && has(/קרב|אצטדיון|ראג׳דמנן|ראגדמנן|לומפיני|stadium/)) { money = true; acts.push({ t: 'ans', id: 'fight_plan', text: 'כבר סגרתי', ph: 'לפני הטיסה', quiet: 1 }); exp('בילוי', 'כרטיס לקרבות', () => false); }
   return acts.filter(a => !a.same);
 }
+
+
+const jcNorm = t => ' ' + String(t || '').toLowerCase().replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[׳’`´]/g, "'").replace(/[״“”]/g, '"').replace(/[־–—]/g, '-')
+  .replace(/אחר(?:י)? ה?צהריי?ם|אחה"?צ/g, 'אחהצ').replace(/צהרים/g, 'צהריים').replace(/\s+/g, ' ').trim() + ' ';
+const jcFem = T => T.replace(/(?<![א-ת])ת(בטל|זיז|דח|קדימ|וסיפ|קבע|עביר|רשמ|שנ|מחק|תקנ|חליפ|עדכנ)י(?![א-ת])/g, (m, x) => ({ 'דח': 'תדחה', 'קדימ': 'תקדים', 'וסיפ': 'תוסיף', 'רשמ': 'תרשום', 'שנ': 'תשנה', 'תקנ': 'תתקן', 'חליפ': 'תחליף', 'עדכנ': 'תעדכן' }[x] || 'ת' + x)).replace(/(?<![א-ת])([בל]) (?=\d)/g, '$1-');
+const J_NUMW = { 'אחת עשרה': 11, 'אחד עשרה': 11, 'שתים עשרה': 12, 'שתיים עשרה': 12, 'אחת': 1, 'שתיים': 2, 'שתים': 2, 'שלוש': 3, 'ארבע': 4, 'חמש': 5, 'שש': 6, 'שבע': 7, 'שמונה': 8, 'תשע': 9, 'עשר': 10 }, J_NUMRX = Object.keys(J_NUMW).join('|');
+
+const J_TENS = { 'עשרים': 20, 'שלושים': 30, 'ארבעים': 40, 'חמישים': 50, 'שישים': 60, 'שבעים': 70, 'שמונים': 80, 'תשעים': 90 };
+const jcNums = T => { const W = String(T).split(/(\s+)/), out = []; let i = 0;
+
+  const at = (k, first) => { const raw = W[k] || '', w = first ? raw.replace(/^[ובל]-?(?=(?:מאה|מאתיים|אלף|אלפיים|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע|עשרים|שישים|תשעים)|\d)/, '') : raw.replace(/^ו-?/, ''), nx = W[k + 2] || '', pre = first ? raw.slice(0, raw.length - w.length) : '';
+    const u = J_NUMW[w] || (/^\d+(?:\.\d+)?$/.test(w) ? +w : 0); if (u && nx === 'מאות') return [u * 100, 3, pre]; if (u && /^(?:אלף|אלפים)$/.test(nx)) return [u * 1000, 3, pre];
+    const v = { 'מאה': 100, 'מאתיים': 200, 'אלף': 1000, 'אלפיים': 2000 }[w] || J_TENS[w]; if (v) return [v, 1, pre]; return !first && J_NUMW[w] && J_NUMW[w] < 10 && !/^(?:מאות|אלף|אלפים)$/.test(nx) ? [J_NUMW[w], 1, pre] : null; };
+  while (i < W.length) { const a = at(i, 1); if (!a) { out.push(W[i++]); continue; } let sum = a[0], last = a[0], k = i + a[1]; for (;;) { const b = at(k + 1, 0); if (!b || b[0] >= last || (last < 100 && !/^ו/.test(W[k + 1])) || (b[0] < 10 && last > 90)) break; sum += b[0]; last = b[0]; k += 1 + b[1]; }
+    out.push((a[2] ? a[2].replace(/-$/, '') + '-' : '') + sum); i = k; } return out.join(''); };
+
+const J_IF = /(?<![א-ת])(?:אם|אולי|האם|כדאי|חשבתי|שוקלת?|מתלבטת?|במידה)(?![א-ת])/, jcSure = T => T.replace(/אם אני לא טועה|אם אני זוכרת?|אם זכור לי/g, ' ');
+const J_ASK = /\?|^\s*(?:איפה|כמה|מתי|מה|למה|איך|מי|האם)(?![א-ת])/;
+const J_UNDO = /בעצם לא(?![א-ת])|(?<![א-ת])(?:סתם|עזוב|עזבי|תשאיר|תשאירי|תתעלם|תתעלמי)(?![א-ת])|לא משנה(?![א-ת])|לא,? ?(?:רגע|עדיף|בעצם)/;
+const J_NEG = /(?<![א-ת])(?:אל ת|(?:לא|בלי) (?:ל?בטל|לבטל|אבטל|תבטל|מבטלת?|ביטלתי|בוטל|מוותרת?|אוותר|נחה?(?![א-ת])|אנוח|לנוח|רוצה לנוח|רוצה לבטל|להזיז|להוסיף|תזיז|תוסיף|שילמתי|שילמנו|קניתי|הוצאתי|הזזתי|קבעתי))|(?<![א-ת])(?:עוד|עדיין) לא /;
+const J_WHO = '(?:אביב|אולגה|אשתי|בעלי|אבא|אמא|אחי|אחותי|הבן|הבת|(?:ה?חבר(?:ה|ים|ות)?|השותפ(?:ה)?|בן הזוג|בת הזוג)(?: של[יה]ם?)?|הוא|היא|הם|הן|המאמן|המאמנת)', J_OTH = new RegExp('(?<![א-ת])' + J_WHO + '(?![א-ת])');
+
+const jcMe = T => { const m = T.match(/(?<![א-ת])(?:לא )?(?:הולכת?|הולך|הולכים|מגיעה?|באה?|יכולה?|מתאמן|מתאמנת|מתאמנים|נחה?|מוותרת?|מבריזה?|מדלגת?)(?![א-ת])/); return !m || /(?<![א-ת])(?:אני|אנחנו)(?![א-ת])/.test(T.slice(0, m.index + 1)) || !T.slice(0, m.index).replace(/(?<![א-ת])[בלוהש]?(?:היום|מחר|מחרתיים|הערב|בוקר|הבוקר|ערב|צהריים|אחהצ|אז|גם|כבר|רק|בסוף|בעצם|יום|ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|שיניתי|תוכנית)(?![א-ת])/g, '').replace(/[\d\s:.,ו-]/g, ''); };
+const J_NOTHR = '(?!\\d|[:.,]\\d|-\\d|\\s*(?:בת(?![א-ת])|באט|baht|thb|฿|שקל|ש"ח|₪|%|אלף|דק|שעות|ימים|לילות|כוכב|ק"?מ|לחודש|בחודש|אנשים))';
+
+function jcTimes(T) { const out = [], put = (i, len, h, mi, pre) => { if (h > 23 || mi > 59 || out.some(x => i < x.end && i + len > x.i)) return; const b = T.slice(Math.max(0, i - 8), i);
+    const af = T.slice(i + len, i + len + 14), pm = /^\s*(?:ב|ל)?(?:אחהצ|צהריים|ערב|לילה)/.test(af), am = /^\s*(?:ב|ל)?בוקר/.test(af);
+    out.push({ i: i, end: i + len, h: h, mi: mi, pm: pm, am: am, hard: h > 12 || am || pm, from: /^מ/.test(pre) || /(?:במקום|ולא|לא)\s*(?:ב|ל)?-?$/.test(b), to: /^ל/.test(pre) }); };
+  let m, r = /(בשעה |לשעה |משעה |[בלמ]-?)?(?<!\d)(\d{1,2})[:.](\d{2})(?!\d|[.]\d)/g; while ((m = r.exec(T))) if (m[0].indexOf(':') >= 0 || +m[3] > 12 || +m[3] === 0) put(m.index, m[0].length, +m[2], +m[3], m[1] || '');
+  r = new RegExp('(?<![א-ת\\d])(בשעה |לשעה |משעה |ב-?|ל-?|מ-?)(\\d{1,2})' + J_NOTHR + '( וחצי| ורבע)?', 'g'); while ((m = r.exec(T))) if (+m[2] > 0 && +m[2] <= 21) put(m.index, m[0].length, +m[2], m[3] ? /חצי/.test(m[3]) ? 30 : 15 : 0, m[1]);
+  r = new RegExp('(?<![א-ת])(בשעה |לשעה |משעה |ב-?|ל-?|מ-?)(' + J_NUMRX + ')(?![א-ת]|\\s*(?:מאות|דק|כוכב))( וחצי| ורבע)?', 'g'); while ((m = r.exec(T))) put(m.index, m[0].length, J_NUMW[m[2]], m[3] ? /חצי/.test(m[3]) ? 30 : 15 : 0, m[1]);
+  out.forEach(x => { if (/(?<![א-ת])ל?-?רבע\s*$/.test(T.slice(0, x.i)) && !x.mi) { x.h = x.h === 1 ? 12 : x.h - 1; x.mi = 45; x.to = /ל-?רבע\s*$/.test(T.slice(0, x.i)); } });
+  return out.sort((a, b) => a.i - b.i); }
+
+function jcDays(T, td) { const out = [], put = (i, len, d, pre, w) => { if (out.some(x => i < x.end && i + len > x.i)) return; const b = T.slice(Math.max(0, i - 7), i); out.push({ i: i, end: i + len, d: d, w: w || '', from: /^(?:מ|של)/.test(pre) || /במקום\s*(?:ב|ל)?-?$/.test(b), to: /^ל/.test(pre) }); };
+  const y = +td.slice(0, 4), md = (dd, mm) => { const f = k => k + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0'), a = f(y); return a < jDayAdd(td, -180) ? f(y + 1) : a > jDayAdd(td, 200) ? f(y - 1) : a; };
+  let m, r = /(?<![א-ת])(מ|ל|ב|של |של|ש|ו)?(מחרתיים|מחר|היום|הערב|הבוקר|הלילה|אתמול|שלשום)(?![א-ת])/g;
+  while ((m = r.exec(T))) put(m.index, m[0].length, jDayAdd(td, { 'מחרתיים': 2, 'מחר': 1, 'אתמול': -1, 'שלשום': -2 }[m[2]] || 0), m[1] || '', m[2]);
+  r = /(?<![א-ת])(מ|ל|ב|של |ש|ו)?(יום |ה)?(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?![א-ת])/g;
+  while ((m = r.exec(T))) if (m[2] === 'יום ' || (/רביעי|חמישי|שישי|שבת/.test(m[3]) && /^(?:[בלמ]|של )$/.test(m[1] || ''))) { const w = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'].indexOf(m[3]), now = new Date(td + 'T12:00:00').getDay(); put(m.index, m[0].length, jDayAdd(td, (w - now + 7) % 7), m[1] || ''); }
+  r = /(?<![\d.:])([בלמ]-?)?([0-2]?\d|3[01])[./](1[0-2]|0?[1-9])(?![\d:]|[.]\d)/g; while ((m = r.exec(T))) if (+m[2] > 0) put(m.index, m[0].length, md(+m[2], +m[3]), m[1] || '');
+  r = new RegExp('(?<![א-ת\\d])([בלמ]-?)(2[2-9]|3[01])' + J_NOTHR, 'g'); while ((m = r.exec(T))) { let d = td.slice(0, 8) + m[2]; if (d < td) { const n = new Date(td.slice(0, 8) + '01T12:00:00'); n.setMonth(n.getMonth() + 1); d = jDate(n.getTime()).slice(0, 8) + m[2]; } if (!isNaN(new Date(d + 'T12:00:00'))) put(m.index, m[0].length, d, m[1]); }
+  return out.sort((a, b) => a.i - b.i); }
+
+const J_GYMHE = [[/ס[י]?נבי|sinbi/, /sinbi(?!.*stadium)/i], [/לאנה|lanna/, /^lanna/i], [/סנטאי|santai/, /santai/i], [/יוק+אוו?|yokk?ao/, /yokkao/i], [/ו?ואצ'?א?רה|watchara/, /watchara/i], [/קרו ?דאם|kru ?dam/, /kru ?dam/i], [/פייט לאב|fight lab/, /fight lab/i],
+  [/סופר ?בו?ן|סופרבול|superbon/, /superbon/i], [/סמר[תט]|samart/, /samart/i], [/(?<![a-z])rsm(?![a-z])/, /\brsm\b/i], [/ג'?יי? ?בייס|j-? ?base/, /j-base/i], [/(?<![a-z])f\.?a\.? group|אף איי/, /^f\.?a\.? group/i]];
+const J_GENERIC = /^(?:muay|thai|gym|camp|training|center|centre|academy|boxing|fight|fighter|bangkok|phuket|chiang|samui|team|club|group|stadium|מואי|תאי|מכון|איגרוף|תאילנדי|מחנה)$/i;
+function jcGyms(T, places) { const G = (places || []).filter(p => p.kind === 'מכון'), out = [], put = (p, i, n) => { if (p && !out.some(x => x.p.id === p.id)) out.push({ p: p, i: i, old: /(?:במקום|ולא|לא)\s*(?:ל|ב)?-?$/.test(T.slice(Math.max(0, i - 8), i)) || /במקום\s*$/.test(T.slice(Math.max(0, i - 8), i)) }); };
+  J_GYMHE.forEach(g => { const m = T.match(g[0]); if (m) put(G.find(p => g[1].test(p.name)), m.index); });
+  G.forEach(p => String(p.name).toLowerCase().split(/[\s()·.,-]+/).filter(w => w.length > 3 && !J_GENERIC.test(w)).some(w => { const i = T.search(new RegExp('(?<![a-zא-ת])[בלמה]?-?' + w.replace(/[^a-z0-9א-ת]/g, '.') + '(?![a-zא-ת])')); if (i >= 0) put(p, i); return i >= 0; }));
+  return out.sort((a, b) => a.i - b.i); }
+const jcPart = s => /בוקר/.test(s) ? 'am' : /צהריים|אחהצ|ערב|לילה/.test(s) ? 'pm' : '';
+const J_CXL = /(?<![א-ת])(?:[תלנא]?בטל|ביטול|ביטלתי|בוטל|התבטל|מבטלת?|מוותרת?|אוותר|מבריזה?|אבריז|לדלג|מדלגת?|אדלג)(?![א-ת])|לא (?:רוצה (?:את ה?)?(?:אימון|להתאמן)|מתאמנים|אצליחה? (?:להגיע|להתאמן|ללכת)|הולך|הולכת|הולכים|אלך|מגיעה?|אגיע|אתאמן|מתאמן|מתאמנת|באה?|אבוא|יכולה? (?:להגיע|להתאמן|ללכת))|ת(?:מחק|וריד) (?:לי )?את האימון/;
+const J_CMD = /ת?בטל|ביטול|ביטלתי|תמחק|תוריד/, J_REST = /(?<![א-ת])(?:נחה?|אנוח|לנוח|מנוחה|יום חופש)(?![א-ת])/, J_MOVE = /תזיז|להזיז|הזז|הזזתי|תעביר|להעביר|העבר|תדחה|לדחות|דחה|נדחה|דחיתי|תקדים|להקדים|הקדם|הוקדם|(?<![א-ת])זז(?![א-ת])|תשנה|לשנות|שיניתי|שנה את|במקום|החלפתי|תחליף|להחליף|עדיף|בעצם|(?<![א-ת])אלא(?![א-ת])|מאוחר יותר|מוקדם יותר/;
+const J_ADDT = /תוסיף|להוסיף|תקבע|לקבוע|קבעתי|תרשום|אתאמן|מתאמנ|מתאמן|להתאמן|אלך|הולך|הולכת|ללכת|נלך|הולכים|יש לי|רוצה|תכנית|תוכנית/, J_TRW = /אימון|אימוני|מתאמנ|מתאמן|להתאמן|אתאמן|(?<![א-ת])ל?ב?ה?מכון/, J_PAST = /(?<![א-ת])(?:היה|הייתה|היו|הייתי|היינו|הלכתי|התאמנתי|התאמנו|עשיתי|אתמול|שלשום|הספקתי|אמר|אמרה|הפסקתי|היום באימון|אחרי ה?אימון|לפני ה?אימון)(?![א-ת])/;
+const J_SPENT = /עלה|עלתה|עולה|שילמתי|שילמנו|הוצאתי|הוצאנו|קניתי|קנינו|(?<![א-ת])בת(?![א-ת])|באט|baht|thb|฿|שקל|ש"ח|₪/, J_OTHER = /טיס[הת]|המראה|מלון|תקציב|מסעד|קטגורי|הוצא/;
+const jcDayL = (d, td) => d === td ? 'היום' : d === jDayAdd(td, 1) ? 'מחר' : 'יום ' + 'אבגדהוש'[new Date(d + 'T12:00:00').getDay()] + '׳ ' + d.slice(8, 10) + '.' + d.slice(5, 7);
+
+function jcTrain(T, c) { if (J_OTH.test(T) || J_NEG.test(T) || !jcMe(T)) return null;
+
+  if (/(?<![א-ת])את (?!כל |ה?אימו|של |זה|היום|מחר|השעה|המכון)[א-תa-z]{3,}/.test(T) && !jcGyms(T, c.places).length) return null; if (/מסא[זג]|(?<![א-ת])כל (?:יום|בוקר|ערב|שבוע)/.test(T)) return null;
+  const P = c.plans, td = c.td, now = c.now, days = jcDays(T, td), times = jcTimes(T), gyms = jcGyms(T, c.places), cxl0 = J_CXL.test(T), swap = cxl0 && /(?<![א-ת])אלא(?![א-ת])/.test(T), cxl = cxl0 && !swap, mv = J_MOVE.test(T), tr = J_TRW.test(T) || gyms.length, L = d => jcDayL(d, td), sh = p => p.gym + ' ' + L(p.date) + ' ב-' + p.time;
+  if (J_PAST.test(T.replace(/היה (?:אמור|צריך|מתוכנן)/g, '')) && !cxl && !mv) return null;
+  if (J_SPENT.test(T) || (!tr && J_OTHER.test(T))) return null;
+  const ALL = c.all || P, offIds = p => [...new Set([p.id].concat(ALL.filter(o => o.date === p.date && (o.gym === p.gym || Math.abs(o.at - p.at) < 3 * 36e5)).map(o => o.id)))], many = { none: 'יש פה כמה ימים או שעות. לכתוב כל אימון בנפרד, ואסדר אחד אחד' };
+  const slots = p => p ? jGymTimes(p.id) : [], g0 = g => ({ gym: g.name.replace(/ · /g, ' '), place: g.id, row: g });
+
+  const hm = (x, row, part) => { let h = x.h; if (!x.hard && h <= 12) { const am = String(h).padStart(2, '0') + ':', pm = String(h % 12 + 12) + ':', s = slots(row), a = s.some(z => z.indexOf(am) === 0), b = s.some(z => z.indexOf(pm) === 0); h = part === 'pm' ? h % 12 + 12 : part === 'am' ? h : a !== b ? (a ? h : h % 12 + 12) : h <= 6 ? h + 12 : h; } else if (x.pm && h < 11) h += 12; return String(h).padStart(2, '0') + ':' + String(x.mi).padStart(2, '0'); };
+  const fut = (d, t) => new Date(d + 'T' + t).getTime() > now, act = (n, off) => ({ t: 'plan', gym: n.gym, place: n.place, date: n.date, time: n.time, min: n.min || 0, off: off ? offIds(off) : [], had: off ? 1 : 0, label: '🥊 ' + n.gym + ' · ' + L(n.date) + ' ב-' + n.time + (off ? (off.gym !== n.gym ? ' (במקום ' : ' (היה ') + ((off.gym !== n.gym ? off.gym + ' ' : '') + (off.date !== n.date ? L(off.date) + ' ' : '') + (off.time !== n.time || (off.gym === n.gym && off.date === n.date) ? 'ב-' + off.time : '')).trim() + ')' : '') });
+  const pickT = (n, part, off) => { const cand = slots(n.row).length ? slots(n.row) : J_AM.concat(J_PM), ok = cand.filter(h => (!part || (part === 'am' ? h < '12' : h >= '12')) && fut(n.date, h)); if (!ok.length) return null;
+    if (ok.length === 1 && slots(n.row).length) return { acts: [act(Object.assign({}, n, { time: ok[0] }), off)] };
+    return { asks: [{ q: '🥊 ' + n.gym + ' ' + L(n.date) + '. באיזו שעה?', opts: ok.slice(0, 10).map(h => [h, act(Object.assign({}, n, { time: h }), off)]) }] }; };
+  if (J_REST.test(T)) { if (/אחרי|לפני ש|עכשיו|בחדר|קצת|להתאמן|מתאמ|הולך|הולכת/.test(T) || times.length) return null; const D = [...new Set((days.length ? days : [{ d: td }]).map(x => x.d))]; if (D.some(d => d < td)) return null; return { acts: D.map(d => [d, P.filter(p => p.date === d)]).map(([d, off]) => ({ t: 'rest', date: d, off: [].concat(...off.map(offIds)), had: off.length, label: '😴 ' + L(d) + ' מנוחה' + (off.length ? ', ומבטל: ' + off.map(p => p.gym + ' ב-' + p.time).join(', ') : '') })) }; }
+  if (!tr && !(P.length && (cxl || mv) && (days.length || times.length || cxl))) return null;
+  if (cxl && !tr && !J_CMD.test(T)) return null;
+  if (cxl && !(mv && gyms.length > 1)) { const all = /כל ה?אימונים/.test(T), pt = jcPart(T), C = P.filter(p => (!days.length || days.some(x => x.d === p.date)) && (!gyms.length || gyms.some(g => g.p.id === p.place || g.p.name === p.gym)) && (!pt || (pt === 'am') === (p.time < '12')) && (!times.length || times.some(x => hm(x, jPlaceRow(p.place, p.gym), pt) === p.time)));
+    const off = L0 => ({ t: 'off', off: [].concat(...L0.map(offIds)), had: 1, label: '❌ מבטל: ' + L0.map(sh).join(', ') }); if (!C.length) return { none: 'לא מצאתי אימון מתוכנן כזה, אז אין מה לבטל' }; return all || C.length === 1 ? { acts: [off(C)] } : { asks: [{ q: '❌ איזה אימון לבטל?', opts: C.slice(0, 6).map(p => [sh(p), off([p])]).concat([['את כולם', off(C)]]) }] }; }
+  const isP = g => P.some(p => p.place === g.p.id || p.gym === g.p.name), oldG = gyms.find(g => g.old) || (gyms.length > 1 && isP(gyms[0]) ? gyms[0] : null) || (mv && gyms.length === 1 && isP(gyms[0]) ? gyms[0] : null), newG = gyms.find(g => g !== oldG) || null;
+  if (mv) { let src = days.find(x => x.from), dst = days.find(x => x.to && x !== src); const free = days.filter(x => x !== src && x !== dst);
+    free.forEach(x => { if (!src && P.some(p => p.date === x.d) && (dst || times.length || newG || free.length > 1 || /(?:בשעה|שעתיים|חצי שעה)/.test(T))) src = x; else if (!dst) dst = x; });
+    const sp = (T.match(/(?:אימון ה|של ה|מה)(בוקר|צהריים|אחהצ|ערב)/) || [])[1], srcPart = sp ? jcPart(sp) : '', dstPart = jcPart(sp ? T.replace(new RegExp('(?:אימון ה|של ה|מה)' + sp), ' ') : T), ft = times.find(x => x.from), left = times.filter(x => x !== ft); if (left.length > 1 || days.length > 2) return many; const tt = times.find(x => x !== ft && x.to) || times.find(x => x !== ft);
+    const C = P.filter(p => (!src || p.date === src.d) && (!oldG || p.place === oldG.p.id || p.gym === oldG.p.name) && (!srcPart || (srcPart === 'am') === (p.time < '12')) && (!ft || hm(ft, jPlaceRow(p.place, p.gym), '') === p.time));
+    const rel = T.match(/(?:ב|עוד |יותר )?(שעתיים|חצי שעה|שעה וחצי|שעה|רבע שעה)(?!\s*\d|\s*(?:אחת|שתי|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע|עשר))/), dir = /תקדים|להקדים|הקדם|הוקדם|מוקדם/.test(T) ? -1 : 1, shift = !tt && rel && /תדחה|לדחות|דחה|דחיתי|נדחה|תקדים|להקדים|הקדם|הוקדם|מאוחר|מוקדם/.test(T) ? dir * { 'שעתיים': 120, 'חצי שעה': 30, 'שעה וחצי': 90, 'שעה': 60, 'רבע שעה': 15 }[rel[1]] : 0;
+    const to = p => { const r0 = jPlaceRow(p.place, p.gym), n = Object.assign({}, p, { row: r0 }, newG ? Object.assign(g0(newG.p), { min: 0 }) : {}, { date: dst ? dst.d : p.date }); if (n.date < td) return null;
+      if (shift) { const x = new Date(new Date(n.date + 'T' + p.time).getTime() + shift * 6e4); n.date = jDate(x.getTime()); n.time = String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); }
+      else if (tt) n.time = hm(tt, n.row, tt.am || tt.pm ? '' : dstPart || (!tt.hard && tt.h <= 12 && tt.h > 6 && !newG && p.time >= '12' && !slots(n.row).length ? 'pm' : ''));
+      else if (dstPart && (dstPart === 'am') !== (n.time < '12')) return pickT(n, dstPart, p); else if (newG && slots(n.row).length && slots(n.row).indexOf(n.time) < 0) return pickT(n, dstPart, p);
+      if (dir < 0 && /קדים|הקדם|הוקדם/.test(T) && n.date === p.date && n.time >= p.time) { const h = +n.time.slice(0, 2) - 12; if (h < 4) return null; n.time = String(h).padStart(2, '0') + n.time.slice(2); }
+      if ((n.gym === p.gym && n.date === p.date && n.time === p.time) || !fut(n.date, n.time)) return null; return { acts: [act(n, p)] }; };
+    if (C.length && (dst || tt || shift || newG || dstPart)) { const R = C.map(p => [p, to(p)]).filter(x => x[1]); if (!R.length) return { none: 'השעה הזו כבר עברה, או שככה זה כבר רשום' }; if (R.length === 1 || C.length === 1) return R[0][1];
+      const one = R.filter(x => x[1].acts); return one.length ? { asks: [{ q: '🥊 איזה אימון לשנות?', opts: one.slice(0, 6).map(x => [sh(x[0]), x[1].acts[0]]) }] } : R[0][1]; }
+    if (!newG && !gyms.length && !(tr && (dst || src) && tt)) return C.length ? { open: 1 } : P.length ? null : { none: 'לא מצאתי אימון מתוכנן, אז אין מה להזיז', open: 1 }; }
+
+  if (/שני אימונים|פעמיים/.test(T) || days.length > 1 || times.filter(z => !z.from).length > 1) return many;
+  if (!mv && !J_ADDT.test(T) && !(gyms.length && (days.length || times.length)) && !(J_TRW.test(T) && days.length && times.length)) return null;
+  const G = (newG || gyms[0] || {}).p || c.def, part = jcPart(T), x = times.find(z => !z.from), dd = (days.find(z => !z.from && z.d >= td) || {}).d; if (days.length && !dd) return null; if (!G) return { open: dd === td ? 'today' : 'tomorrow' };
+  const n = Object.assign(g0(G), { min: 0 }); n.time = x ? hm(x, G, x.am || x.pm ? '' : part) : ''; n.date = dd || (n.time && fut(td, n.time) ? td : jDayAdd(td, 1));
+  if (!n.time) return pickT(n, part, null) || { open: n.date === td ? 'today' : 'tomorrow' }; if (!fut(n.date, n.time)) return { none: 'השעה הזו כבר עברה' };
+  const same = P.find(p => p.date === n.date && Math.abs(new Date(p.date + 'T' + p.time) - new Date(n.date + 'T' + n.time)) < 3 * 36e5); if (same && same.gym === n.gym && same.time === n.time) return { none: 'האימון הזה כבר רשום אצלך' }; if (same && /(?<![א-ת])(?:עוד|נוסף|שני|גם)(?![א-ת])/.test(T)) return { none: 'כבר יש אימון ב-' + same.time + ', ושני אימונים צריכים 3 שעות ביניהם' }; return { acts: [act(n, same)] }; }
+
+const J_CATW = [['7-Eleven', /7 ?-? ?(?:eleven|11|אי?ל[א]?[בו]ו?ן)|ס[א]?בן(?: ?-?\s?(?:אי?ל[בו]ו?ן|eleven))?(?![א-ת])|seven ?-?eleven|אילבן/], ['מסאז׳', /מסא[זג]|עיסוי|massage/], ['תחבורה', /מוני(?:ו)?ת|טקסי|grab|גראב|bolt|בולט|רכבת|רכבות|אוטובוס|נסיע|טוקטוק|(?<![a-z])(?:bts|mrt)/], ['לינה', /מלון|לינה|הוסטל|airbnb|agoda/], ['טיסות', /טיס[הת]/],
+  ['קניות', /קניות|חולצ|כובע|נעל|תחבוש|כפפות|מכנס|בגד|מתנ|דקטלון|decathlon|robinson|קניון/], ['בילוי', /(?<![א-ת])[לה]?קרב(?:ות)?(?![א-ת])|אצטדיון|מועדון|סרט|כניסה ל|אטרקצי|בילוי/], ['אימונים', /אימון|אימונים|שיעור|מאמן|ספארינג/], ['אוכל', /אוכל|ארוח|מסעד|אכלתי|אכלנו|לאכול|שתיי?ה|קפה|בירה|מים(?![א-ת])|חטיף|שייק|פירות|אורז|סטארבקס|starbucks|גלידה|(?:ב|ל)?צהריים|ארוחת/]];
+const jcAmts = (T, rate) => { const o = [], r = /(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\d:]|[.]\d)\s*(שקל(?:ים)?|ש"ח|₪|באט|בת(?![א-ת])|baht|thb|฿)?/g; let m; while ((m = r.exec(T))) { const v = parseFloat(m[0].replace(/,/g, '')), b = T.slice(Math.max(0, m.index - 9), m.index), ils = /שקל|ש"ח|₪/.test(m[2] || '') || /₪\s*$/.test(b); if (v >= 10 || m[2]) o.push({ v: ils ? Math.round(v * rate) : v, ils: ils ? v : 0, i: m.index, end: m.index + m[0].length, cur: !!m[2] || /[฿₪]\s*$/.test(b), old: /(?:ולא|לא|במקום)(?: כמו)?\s*[בל]?-?\s*[฿₪]?\s*$/.test(b), to: /(?<![א-ת])ל-?\s*$/.test(b) }); } return o; };
+function jcMoney(T0, c) { if (!jcAmts(jcNums(T0), 1).length || J_NEG.test(T0) || /החזיר|חייבת?(?![א-ת])|משכתי|החלפתי|המרתי|בארנק|כספומט|חרגתי|צריכה? לשלם|אצטרך|משקל|(?<![א-ת])(?:שילם|שילמה|שילמו|קנה|קנתה)(?![א-ת])/.test(T0)) return null;
+  const paid = /שילמתי|שילמנו|הוצאתי|הוצאנו|קניתי|קנינו|עלה לי|עלתה לי/.test(T0); if (!paid && /(?<![א-ת])(?:עולה|עולים|במחיר)(?![א-ת])/.test(T0)) return null; if (/ללילה|לילה אחד/.test(T0)) return { none: 'זה מחיר ללילה. כמה שילמת בסך הכל?', money: 1 };
+  if (/ליד ה?מלון|(?:ב|מה|ל)מלון/.test(T0)) T0 = T0.replace(/ליד ה?מלון|(?<![א-ת])(?:ב|מה|ל)מלון/g, ' '); if (!paid && / (?:היה|הייתה) /.test(T0) && !/ולא|במקום|בעצם/.test(T0)) return { none: 'לתקן הוצאה שכבר רשומה? לכתוב למשל "175 ולא 170"', money: 1 };
+  let T = jcNums(T0); jcTimes(T).filter(x => /[:.]\d/.test(T.slice(x.i, x.end))).concat(jcDays(T, c.td).filter(x => /\d/.test(T.slice(x.i, x.end)))).forEach(x => { T = T.slice(0, x.i) + ' '.repeat(x.end - x.i) + T.slice(x.end); }); T = T.replace(/7 ?-? ?(?:eleven|11)/g, 'seven eleven');
+  const E = c.items.filter(i => i.kind === 'הוצאה' && i.amt > 0), A = jcAmts(T, c.rate); if (!A.length) return null; const cats = J_CATW.map(x => [x[0], T.search(x[1])]).filter(x => x[1] >= 0), neg = x => /(?:לא|במקום)\s*(?:ב|ל)?-?$/.test(T.slice(Math.max(0, x[1] - 8), x[1])), pos = cats.filter(x => !neg(x)), ic = k => (J_CATS_ICON[k] || '•') + ' ', near = v => E.find(i => Math.round(i.amt) === Math.round(v)), F = v => '฿' + num(Math.round(v));
+  if (/תמחק|למחוק|תוריד|להוריד|נרשם פעמיים|רשום פעמיים|כפול/.test(T)) return { team: 'למחוק הוצאה' };
+  if (/תקציב/.test(T)) { if (/יומי|ליום|(?<![א-ת])ב-?\s*\d|תעלה|תגדיל|תקטין/.test(T)) return { none: 'לשנות את תקציב הטיול? לכתוב את הסכום הכולל, למשל "תקציב הטיול 18000 שקל"' }; const a = A[A.length - 1]; return c.trip && c.trip.from !== undefined ? { acts: [{ t: 'trip', budget: a.ils || (a.cur ? Math.round(a.v / c.rate) : a.v), label: '💰 תקציב הטיול: ₪' + num(a.ils || (a.cur ? Math.round(a.v / c.rate) : a.v)) + (c.trip.budget ? ' (היה ₪' + num(c.trip.budget) + ')' : '') }] } : null; }
+
+  const fixW = /תתקן|לתקן|תיקון|תשנה|לשנות|טעות|בעצם|בסוף/.test(T); let old = A.find(a => a.old), nw = A.find(a => !a.old); if (!old && fixW && A.length === 2 && (A[1].to || (pos.length < 2 && /בעצם|טעות|תתקן|לתקן/.test(T))) && near(A[0].v)) { old = A[0]; nw = A[1]; }
+  if (old && nw && old !== nw) { const e = near(old.v) || (pos.length ? E.find(i => i.cat === pos[0][0]) : null); if (!e) return { none: 'לא מצאתי הוצאה של ' + F(old.v) }; return { acts: [{ t: 'exp', fix: e.id, amt: nw.v, cat: e.cat, label: ic(e.cat) + (e.cat || 'הוצאה') + ': ' + F(nw.v) + ' (במקום ' + F(e.amt) + ')' }] }; }
+
+  if (A.length === 1 && pos.length && (neg(cats[0]) || cats.some(neg) || /תעביר|להעביר|קטגורי|(?<![א-ת])זה(?: היה)? (?:לא|ב)?|תסמן|לסמן/.test(T)) && !/הוצאתי|שילמתי|תוסיף|להוסיף/.test(T)) { const e = near(A[0].v), k = pos[pos.length - 1][0]; if (e && e.cat !== k) return c.cats.length && !c.cats.includes(k) ? { team: 'להעביר ' + F(e.amt) + ' לקטגוריה ' + k } : { acts: [{ t: 'cat', id: e.id, cat: k, label: ic(k) + F(e.amt) + ': ' + k + ' (במקום ' + (e.cat || 'אחר') + ')' }] }; }
+  const spent = J_SPENT.test(T); if (/לבנאדם|לבן אדם|לאדם|לכל אחד|כל אחד|לאיש/.test(T)) return { none: 'יש פה מחיר לאדם. כמה שילמת בסך הכל?', money: 1 };
+  if (!spent && !(cats.length && /תוסיף|להוסיף|תרשום/.test(T)) && !(cats.length && A.length === 1 && T.trim().split(' ').length <= 6)) return null;
+  if (pos.length === 1 && pos[0][0] === 'אימונים' && !spent) return null;
+  let dd = (jcDays(T0, c.td)[0] || { d: c.td }).d; if (dd > c.td && /(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)/.test(T0)) dd = jDayAdd(dd, -7); if (dd > c.td) return null; if (dd < jDayAdd(c.td, -2)) return { team: 'הוצאה מלפני יותר מיומיים' };
+  const when = dd < c.td ? dd : '', a = A.find(z => z.cur) || A[0], mk = (k, note) => ({ t: 'exp', amt: a.v, cat: k, ago: when, text: c.raw, label: ic(k) + k + ': ' + F(a.v) + (a.ils ? ' (₪' + num(a.ils) + ')' : '') + (when ? ' · ' + (when === jDayAdd(c.td, -1) ? 'אתמול' : 'שלשום') : '') + (E.some(i => Math.round(i.amt) === Math.round(a.v) && i.cat === k && c.now - i.t < 864e5) ? ' · ⚠️ כבר יש היום כזו, זו עוד אחת?' : '') });
+  if (A.length > 1) return { none: 'יש פה כמה סכומים. לכתוב כל הוצאה בשורה נפרדת', money: 1 };
+  const k = pos.length ? pos.slice().sort((p, q) => Math.abs(p[1] - a.i) - Math.abs(q[1] - a.i))[0][0] : ''; if (pos.some(p => p[0] === '7-Eleven')) return { acts: [mk('7-Eleven')] }; if (pos.some(p => p[0] === 'תחבורה')) return { acts: [mk('תחבורה')] };
+  if (!k && !paid && !/הוצא|תוסיף|תרשום/.test(T)) return null;
+  return k ? { acts: [mk(k)] } : { asks: [{ q: '💸 ' + F(a.v) + ' על מה?', opts: Object.keys(J_CATS_ICON).map(z => [ic(z) + z, mk(z)]) }] }; }
+function jcOne(raw, c) { const T = jcFem(jcNorm(raw)); if (J_ASK.test(T) || J_IF.test(jcSure(T))) return { none: 'יש פה שאלה או "אם", אז לא שיניתי כלום' }; const Q = Object.assign({}, c, { raw: raw.trim() }), tr = jcTrain(T, Q); if (tr && (tr.acts || tr.asks || tr.none || tr.open)) return tr;
+
+
+  const x0 = z => { const d = jcDays(z, c.td).find(q => q.w && q.d > c.td); return d ? d.d.slice(8, 10) + '.' + d.d.slice(5, 7) : ''; }, flOk = /נדח|עיכוב|מתעכב|התעכב|הוקדמ|זז|שונ|השתנ|עכשיו ב/.test(T) && !/לא התעכב|לא נדח|נחת|המריא|הלוך|בוטל|של (?!י(?![א-ת])|היום|מחר|ה?ערב|ה?בוקר)[א-ת]/.test(T) && !J_OTH.test(T) && !J_NEG.test(T), buyFl = /קניתי|קנינו|הזמנתי/.test(T), atH = /ליד ה?מלון|(?<![א-ת])(?:ב|מה|ל)מלון/.test(T), stay = !/מלון|(?<![א-ת])ואז|[מב](?:פוקט|בנגקוק|צ'?אנג|קראבי|סמוי|פנגן|פאי)/.test(T);
+  let t = jcNums(raw); const fl = /טיס[הת]|המראה/.test(T), an = {}; c.items.forEach(i => { if (i.kind === 'תשובה' && !(i.cat in an)) an[i.cat] = i.text; });
+  if (fl && !/\d:\d\d/.test(T)) { const back = /חזור|חזרה|הביתה/.test(T) || !an.flight_when || new Date(String(an.flight_when).split('|')[0]).getTime() < c.now - 6 * 36e5, cur = new Date(String((back && an.back_when) || an.flight_when || '').split('|')[0]), x = jcTimes(T).find(z => !z.from), rel = T.match(/ב?(שעתיים|חצי שעה|שעה וחצי|שעה)(?![א-ת])/), P2 = v => String(v).padStart(2, '0');
+    if (x) { let h = x.h; if (x.pm && h < 12) h += 12; else if (!x.hard && h < 12 && !isNaN(cur) && Math.abs(h + 12 - cur.getHours()) < Math.abs(h - cur.getHours())) h += 12; t += ' ' + P2(h) + ':' + P2(x.mi); }
+    else if (rel && !isNaN(cur) && /נדח|עיכוב|מתעכב|התעכב|הוקדמ|איחור/.test(T)) { const n = new Date(cur.getTime() + (/הוקדמ/.test(T) ? -1 : 1) * { 'שעתיים': 120, 'חצי שעה': 30, 'שעה וחצי': 90, 'שעה': 60 }[rel[1]] * 6e4); t += ' ' + P2(n.getHours()) + ':' + P2(n.getMinutes()) + (n.getDate() !== cur.getDate() ? ' ' + P2(n.getDate()) + '.' + P2(n.getMonth() + 1) : ''); } }
+  if (fl && x0(T) && !/\d[./]\d/.test(t)) t += ' ' + x0(T);
+  if (/חוזר(?:ת|ים)? (?:הביתה|לארץ|לישראל)|נשאר|מאריכ|מאריך|הארכ/.test(T) && !fl) { const d = jcDays(T, c.td).find(z => z.d >= c.td); if (d && !/\d[./]\d/.test(T)) t += ' ' + d.d.slice(8, 10) + '.' + d.d.slice(5, 7); }
+  const R = jRules(t, { items: c.items, trip: c.trip, phase: c.phase, now: c.now }).filter(a => a.t !== 'exp' || a.fix || a.cat === 'לינה' || a.cat === 'טיסות' || /הנסיעה/.test(a.label)).filter(a => a.t === 'exp' ? (a.cat === 'לינה' ? !atH && !/ללילה|לילה אחד/.test(T) : a.cat === 'טיסות' ? !buyFl : 1) && !J_NEG.test(T) && !J_OTH.test(T) && !/(?<![א-ת])(?:שילם|שילמה|שילמו|עולה|החזירו)(?![א-ת])/.test(T) : a.t === 'trip' ? stay && !J_OTH.test(T) : /^(?:flight|back)_when$/.test(a.id) ? flOk : a.id !== 'fight_plan'), own = R.some(a => a.t === 'exp'), m = own ? null : jcMoney(T, Q);
+  const mv = T.match(/(?:עברתי|עברנו|עוברת?|עוברים|החלפתי|החלפנו|שיניתי)(?: את ה?)?\s*(?:ל|ב)?-?מלון(?: ל| אחר)?[:,]?\s+([^,.\d][^,.]{2,50}?)\s*$/); if (mv && !/^(?:אחר|חדש|ליד|קרוב|יותר|טוב|זול|ל[א-ת]|ב[א-ת]{4})/.test(mv[1])) { const i = raw.toLowerCase().indexOf(mv[1].slice(0, 5)), nm = i >= 0 ? raw.slice(i).replace(/[,.].*$/, '').trim() : mv[1]; R.push({ t: 'ans', id: 'hotel_name', text: nm, ph: 'נחיתה והגעה', label: '🏨 המלון שלך: ' + nm + (an.hotel_name && !/^דילגתי/.test(an.hotel_name) ? ' (במקום ' + String(an.hotel_name).split(' · ')[0] + ')' : '') }); }
+  const st = T.match(/(\d|אחד|שני|שניים|שלושה|ארבעה|חמישה) כוכבים/); if (st && /(?<![א-ת])(?:ה?יום)(?![א-ת])/.test(T) && !/אימון|מכון|מלון|מסעד|מסא|נתתי/.test(T)) { const n = +st[1] || { 'אחד': 1, 'שני': 2, 'שניים': 2, 'שלושה': 3, 'ארבעה': 4, 'חמישה': 5 }[st[1]]; if (n > 0 && n < 6) R.push({ t: 'ans', id: 'day_rate', text: '★'.repeat(n), ph: 'סוף היום', label: '⭐ היום שלך: ' + n + ' מתוך 5' }); }
+  if (R.some(a => a.label)) return Object.assign({}, m || {}, { none: '', acts: R.concat((m && m.acts) || []) }); return m || {}; }
+const J_WANT = /(?<![א-ת])[בלמ]?(?:היום|מחר|מחרתיים)(?![א-ת])|תזכיר|תרשום|צריך|חסר|לא נכון|תתקן|תשנה|תוסיף|תבטל|תזיז|תעביר|תמחק|לא (?:עובד|מופיע|רואה)|\d/;
+function jUnder(t, ctx) { const now = ctx.now || Date.now(), c = Object.assign({ items: [], plans: [], places: [], cats: [], def: null, rate: 10, trip: null }, ctx, { now: now, td: jDate(now - 4 * 36e5) }), out = { acts: [], asks: [], left: [], none: '', open: 0, money: 0 };
+  const parts = String(t).split(/\n|;|(?<!\d)[,.](?=\s|$)|(?<=\d)[,.](?=\s|$)|\s+וגם\s+|\s+ו(?=(?:תקבע|תוסיף|תבטל|תזיז|תרשום|תשנה|תעביר|תמחק|תזכיר|לקבוע|להוסיף|לבטל|שילמתי|הוצאתי)(?:\s|$))/).map(x => (x || '').trim()).filter(Boolean).reduce((a, x) => { if (a.length && /^(?:ו?לא|במקום)\s*-?[\d]/.test(x)) a[a.length - 1] += ' ' + x; else a.push(x); return a; }, []);
+
+  const TT = jcNorm(t); if (J_UNDO.test(TT)) return Object.assign(out, { none: 'חזרת בך באמצע, אז לא שיניתי כלום. לכתוב רק את מה שנכון' }); if (J_IF.test(jcSure(TT))) return Object.assign(out, { none: 'יש פה "אם" או "אולי", אז לא שיניתי כלום' });
+
+  const DY = '(?:היום|מחר|מחרתיים|הערב)', two = x => { x = jcNums(x); const o = []; let cur = ''; x.split(/\s+(?=ו-?[א-ת\d]|פלוס |אבל |ואחר כך )/).forEach(w => { const a = z => jcAmts(jcNorm(z).replace(/\d{1,2}:\d\d/g, ' '), 1).length, sp = cur && !/^ו?-?(?:לא|במקום)(?![א-ת])/.test(w) && ((a(cur) && a(w) && !/תתקן|לתקן|בעצם/.test(x)) || (new RegExp('^(?:ו|אבל )' + DY + '\\s+\\S').test(w) && jcNorm(cur).replace(new RegExp(DY, 'g'), '').trim().split(/\s+/).filter(z => /[א-ת\d]/.test(z)).length > 0) || /^(?:אבל |ואחר כך |פלוס |ואת של)/.test(w)); if (sp) { o.push(cur); cur = w.replace(/^(?:אבל |ואחר כך |פלוס )/, '').replace(/^ו-?(?=\d|היום|מחר|הערב)/, ''); } else cur = cur ? cur + ' ' + w : w; }); return o.concat(cur ? [cur] : []); };
+  parts.splice(0, parts.length, ...[].concat(...parts.map(two)));
+  const hit = r => !!((r.acts && r.acts.length) || (r.asks && r.asks.length) || r.team), key = a => a.t + (a.off || []).join() + (a.id || '') + (a.fix || '') + (a.cat || '') + (a.amt || '') + (a.gym || '') + (a.date || '') + (a.time || '') + (a.text && a.t === 'ans' ? a.text : '');
+  const add = (r, raw) => { (r.acts || []).forEach(a => { if (!out.acts.some(b => key(b) === key(a))) out.acts.push(a); }); out.asks = out.asks.concat(r.asks || []); if (r.team) out.left.push(raw); };
+  const soft = r => { if (r.none) out.none = out.none || r.none; if (r.open) out.open = out.open || r.open; if (r.money) out.money = 1; };
+  let carry = ''; parts.forEach(p => { const both = carry ? jcOne(carry + ' ' + p, c) : {}, solo = carry && hit(both) ? both : jcOne(p, c); if (hit(solo)) { add(solo, p); if (carry && solo !== both && J_WANT.test(carry)) out.left.push(carry); carry = ''; } else { soft(solo); carry = (carry ? carry + ', ' : '') + p; } });
+  if (carry) { if (!out.acts.length && !out.asks.length && !out.left.length && parts.length > 1) { const w = jcOne(parts.join(' '), c); if (hit(w)) { add(w, t); carry = ''; } else soft(w); } if (carry && (out.acts.length || out.asks.length) && J_WANT.test(carry)) out.left.push(carry); }
+
+  out.acts = out.acts.filter((a, i) => !(a.off || []).length || !out.acts.slice(i + 1).some(b => (b.off || []).some(z => a.off.includes(z)))); return out; }
+async function jcCtx() { await placesList().catch(() => null); const fq = jFreq(), P = S.placeList || []; return { items: JS.data.items, trip: JS.data.trip, phase: JS.phase, places: P, plans: tdPlans(JS.data), all: jPlansAll(JS.data), cats: JS.data.cats || [], rate: jRate() || 10, def: fq && fq.pl && P.find(x => x.id === fq.pl) || null }; }
+
 async function jApply(acts) {
-  for (const a of acts) {
-    if (a.t === 'ans') await api('jAdd', { kind: 'תשובה', cat: a.id, text: a.text, phase: a.ph });
-    if (a.t === 'exp') { if (a.fix) await api('jFix', { id: a.fix, amt: a.amt }); else await api('jAdd', { kind: 'הוצאה', amt: a.amt, cat: a.cat, text: '✏️ ' + a.label.replace(/^\S+\s/, '').replace(/:.*$/, ''), phase: JS.phase }); }
-    if (a.t === 'trip') { const t = JS.data.trip; await api('jTrip', { name: t.name, from: t.from, to: a.to, budget: t.budget, rate: t.rate }); }
-  }
+  const rid = (a, k) => (a.rid = a.rid || Date.now().toString(36) + Math.random().toString(36).slice(2, 8)) + (k || '');
+  if (acts.some(a => a.t === 'trip' && !a.done)) JS.data = await api('journal');
+  for (const a of acts) { if (a.done) continue;
+    if (a.t === 'ans') await api('jAdd', { kind: 'תשובה', cat: a.id, text: a.text, phase: a.ph, rid: rid(a) });
+    if (a.t === 'exp') { if (a.fix) await api('jFix', { id: a.fix, amt: a.amt }); else await api('jAdd', { kind: 'הוצאה', amt: a.amt, cat: a.cat, text: a.text || '✏️ ' + a.label.replace(/^\S+\s/, '').replace(/:.*$/, ''), phase: JS.phase, t: a.ago ? new Date(a.ago + 'T20:00:00').getTime() : undefined, rid: rid(a) }); }
+    if (a.t === 'cat') await api('jFix', { id: a.id, cat: a.cat });
+    if (a.t === 'trip') { const t = JS.data.trip, r = { name: t.name, from: t.from, to: a.to || t.to, budget: a.budget || t.budget, rate: t.rate }; await api('jTrip', r); Object.assign(t, r); }
+    if (a.t === 'plan' && !a.saved) { await api('jAdd', { kind: 'פתק', cat: 'תוכנית', text: '🥊 אימון ב-' + a.gym + ' · ' + a.date + ' ' + a.time + (a.min ? ' · ' + a.min + ' דק׳ דרך' : ''), place: a.place, phase: JS.phase, rid: rid(a) }); a.saved = 1; }
+    if (a.t === 'rest') jDaySet('rest', a.date, 1);
+    while (a.off && a.off.length) { await api('jAdd', { kind: 'סימון', cat: 'תוכנית', text: a.off[0] + ' בוטל', rid: rid(a, 'x' + a.off.length) }); a.off.shift(); }
+    a.done = 1; }
 }
-function jChange() {
+
+const jcDraftDrop = () => { const a = draftAll(); Object.keys(a).forEach(k => { if (k.indexOf('השתנה משהו') >= 0) delete a[k]; }); draftPut(a); };
+async function jChange(pre) {
+  if (pre) jcDraftDrop();
+  if (!JS.data) try { JS.data = await apiC('journal'); } catch (e) { return fail(e); }
   const st = { imgs: [] }, q = !$('#qc') ? null : jNextQ();
-  const o = sheet(head('✏️ רוצה לשנות משהו?') + '<div class="mut">לכתוב או להכתיב מה השתנה או מה לא נכון. למשל: "המלון עלה 8,200 ולא 7,900", "הטיסה הוקדמה ל-15:00", "האימון אתמול היה פרטי". אני מבין לאן זה שייך ומתקן. אם משהו לא ברור, אשאל כאן ביומן.</div>' +
+  const o = sheet(head('✏️ השתנה משהו?') + '<div class="mut">כותבים או מכתיבים כמו לחבר, גם כמה דברים ביחד. לפני שמשהו משתנה, רואים מה הבנתי.</div>' +
     '<textarea id="tx" style="min-height:110px" placeholder="מה לשנות? אפשר להכתיב עם המיקרופון במקלדת 🎤"></textarea>' +
+    '<div class="chips" id="cx">' + ['תזיז את האימון למחר ב-8', 'מחר אני נח', 'הוצאתי 300 באט על מונית', 'הטיסה נדחתה ל-15:00'].map(x => '<button>' + x + '</button>').join('') + '</div>' +
     '<button class="btn line" id="ph">📷 צילום שמראה את השינוי (לא חובה, עד 10)</button><div id="md" style="display:flex;gap:6px;flex-wrap:wrap"></div><div class="mut" id="mdc"></div>' +
-    (q ? '<label class="toggle card" style="flex-direction:row"><input type="checkbox" id="lq" checked> זה עונה גם על השאלה "' + esc(q.q) + '"' + (q.type === 'money' ? ' (הסכום מהטקסט נרשם בהוצאות)' : '') + '</label>' : '') +
-    '<button class="btn or" id="go">לשלוח</button>');
-  setTimeout(() => o.querySelector('#tx').focus(), 50); imgPicker(o, st, 10, 1400);
-  o.querySelector('#go').onclick = async e => { const t = o.querySelector('#tx').value.trim(); if (!t && !st.imgs.length) return o.querySelector('#tx').focus();
-    busy(e.target, 1);
+    (q ? '<label class="toggle card" style="flex-direction:row"><input type="checkbox" id="lq"> זה עונה גם על השאלה "' + esc(q.q) + '"</label>' : '') +
+    '<button class="btn or" id="go">להמשיך</button>');
+  const tx = o.querySelector('#tx'); if (pre) tx.value = pre; setTimeout(() => tx.focus(), 50); imgPicker(o, st, 10, 1400);
+  o.querySelectorAll('#cx button').forEach(b => b.onclick = () => { tx.value = b.textContent; tx.focus(); });
+  o.querySelector('#go').onclick = async e => { const t = tx.value.trim(); if (!t && !st.imgs.length) return tx.focus(); busy(e.target, 1);
+    const lq = o.querySelector('#lq'), qa = q && lq && lq.checked ? q : null, u = t ? jUnder(t, await jcCtx()) : null; if (!o.isConnected) return; jcShow(t, st.imgs, u, qa); };
+}
 
-    const acts = t ? jRules(t, { items: JS.data.items, trip: JS.data.trip, phase: JS.phase }) : [];
-    if (acts.length) { const shown = acts.filter(a => a.label);
-      const c = sheet('<div class="big">🧠 הבנתי ככה:</div>' + shown.map(a => '<div class="card" style="padding:10px 12px">' + esc(a.label) + '</div>').join('') +
-        '<button class="btn or" id="ok">✓ לעדכן</button><button class="btn line" id="no">לא בדיוק, שהצוות יסתכל</button>');
-      c.querySelector('#ok').onclick = async e2 => { busy(e2.target, 1);
-        try { await jApply(acts); await api('jAdd', { kind: 'פתק', cat: 'שינוי', text: '✏️ לשנות: ' + t + ' · ✅ עודכן מיד: ' + shown.map(a => a.label).join(' · '), imgs: st.imgs, phase: JS.phase });
-          closeSheet(); toast('✅ עודכן'); render(); } catch (x) { fail(x); busy(e2.target, 0); } };
-      c.querySelector('#no').onclick = async e3 => { busy(e3.target, 1); await api('jAdd', { kind: 'פתק', cat: 'שינוי', text: '✏️ לשנות: ' + t, imgs: st.imgs, phase: JS.phase }).catch(fail); closeSheet(); toast('✅ קיבלתי. אסדר כשאעבור על היומן', 3500); render(); };
-      return; }
-    try { await api('jAdd', { kind: 'פתק', cat: 'שינוי', text: '✏️ לשנות: ' + t, imgs: st.imgs, phase: JS.phase });
+function jcShow(t, imgs, u, qa) {
+  const send = async (b, extra, msg) => { busy(b, 1); try { await api('jAdd', { kind: 'פתק', cat: 'שינוי', text: '✏️ לשנות: ' + t + (extra || ''), imgs: imgs, phase: JS.phase });
+      if (qa) { const v = qa.type === 'money' ? jAmt(t) : 0; await api('jAdd', { kind: 'תשובה', cat: qa.id, text: v ? String(v) : 'נענה בשינוי: ' + t.slice(0, 120), phase: qa.ph }); }
+      jcDraftDrop(); closeSheet(); toast(msg || '✅ נשלח לצוות. התשובה תופיע אצלך, בדרך כלל עד 24 שעות', 4000); render(); return 1; } catch (x) { fail(x); busy(b, 0); } };
+  const again = '<button class="btn line" id="ed">✏️ לכתוב אחרת</button>', team = '<button class="btn line" id="tm">👥 לשלוח לצוות של סקיבה ארטס</button>';
+  const wire = c => { c.querySelector('#ed').onclick = () => { closeSheet(); jChange(t); }; const m = c.querySelector('#tm'); if (m) m.onclick = e => send(e.target); };
+  if (!u || (!u.acts.length && !u.asks.length)) { if (!u || u.left.length) { const c = sheet('<div class="big">👥 את זה הצוות יעשה</div><div class="mut">' + (u ? 'זה משהו שאני עוד לא יודע לשנות לבד.' : 'הצוות יסתכל על הצילום.') + '</div><button class="btn or" id="tm">לשלוח לצוות</button>' + again); return wire(c); }
+    const c = sheet('<div class="big">🤔 ' + esc(u.none || 'לא הייתי בטוח למה הכוונה') + '</div><div class="mut">כתבת: "' + esc(t.length > 140 ? t.slice(0, 140) + '…' : t) + '"</div><div class="mut">אפשר גם למלא לבד:</div><div class="chips"><button id="k1">🥊 לקבוע אימון</button><button id="k2">💸 לרשום הוצאה</button><button id="k3">📝 רק לשמור ביומן</button></div>' + again + team); wire(c);
+    c.querySelector('#k3').onclick = async e => { busy(e.target, 1); try { await api('jAdd', { kind: 'פתק', cat: '', text: t, imgs: imgs, phase: JS.phase }); jcDraftDrop(); closeSheet(); toast('📝 נשמר ביומן'); render(); } catch (x) { fail(x); busy(e.target, 0); } };
+    c.querySelector('#k1').onclick = () => { closeSheet(); jPlanGym(typeof u.open === 'string' ? u.open : undefined); }; c.querySelector('#k2').onclick = () => { closeSheet(); jExpense(); const n = $('#ov #nt'); if (n) n.value = t.slice(0, 200); }; return; }
+  const vis = u.acts.filter(a => a.label), many = vis.length > 1, pick = {};
+  const c = sheet('<div class="big">' + (vis.length ? '🧠 הבנתי ככה:' : '💬 עוד שאלה אחת:') + '</div>' + vis.map((a, i) => many ? '<label class="toggle card" style="flex-direction:row;padding:10px 12px"><input type="checkbox" data-a="' + i + '" checked> <span>' + jBdi(a.label) + '</span></label>' : '<div class="card" style="padding:10px 12px"><span>' + jBdi(a.label) + '</span></div>').join('') +
+    u.asks.map((q, i) => '<div class="card" style="gap:8px;padding:10px 12px"><b>' + jBdi(q.q) + '</b><div class="chips" data-q="' + i + '">' + q.opts.map((x, k) => '<button data-k="' + k + '">' + jBdi(x[0]) + '</button>').join('') + '</div></div>').join('') +
+    (u.left.length ? '<div class="mut">👥 את זה אעביר לצוות: ' + esc(u.left.join(' · ')) + '</div>' : '') + '<button class="btn or" id="ok">✓ נכון, לעדכן</button>' + again + '<button class="btn line" id="tm">👥 לא נכון, לשלוח לצוות של סקיבה ארטס</button>'); wire(c);
+  c.querySelectorAll('[data-q] button').forEach(b => b.onclick = () => { const g = b.closest('[data-q]'); g.querySelectorAll('button').forEach(z => z.classList.toggle('s', z === b)); pick[g.dataset.q] = u.asks[g.dataset.q].opts[b.dataset.k][1]; });
+  c.querySelector('#ok').onclick = async e => { if (u.asks.some((q, i) => !pick[i])) return toast('נשאר לבחור תשובה אחת'); const off = [...c.querySelectorAll('[data-a]')].filter(z => !z.checked).map(z => vis[z.dataset.a]), acts = u.acts.filter(a => !off.includes(a) && (a.label || !off.length)).concat(Object.values(pick)); if (!acts.length) return toast('לא נשאר מה לעדכן');
+    c.querySelectorAll('button,input').forEach(z => { if (z !== e.target) z.disabled = true; }); busy(e.target, 1);
+    try { await jApply(acts); } catch (x) { fail(x); c.querySelectorAll('button,input').forEach(z => z.disabled = false); if (acts.some(a => a.done || a.saved)) { c.querySelector('#ed').remove(); c.querySelectorAll('input').forEach(z => z.disabled = true); toast('חלק נשמר. ללחוץ שוב על "לעדכן" ישלים רק את מה שחסר', 4500); } return busy(e.target, 0); }
+    jcDraftDrop(); const done = acts.filter(a => a.label).map(a => a.label).join(' · '), pl = acts.filter(a => a.t === 'plan'), had = acts.some(a => a.had);
 
-      const lq = o.querySelector('#lq');
-      if (q && lq && lq.checked) { const v = q.type === 'money' ? jAmt(t) : 0;
-        await api('jAdd', { kind: 'תשובה', cat: q.id, text: v ? String(v) : 'נענה בשינוי: ' + t.slice(0, 120), phase: q.ph });
-        if (v > 0) await api('jAdd', { kind: 'הוצאה', amt: v, cat: q.cat, text: q.q + ' · ' + t.slice(0, 120), phase: q.ph }); }
-      closeSheet(); toast('✅ קיבלתי. אתקן כשאעבור על היומן, ואם לא ברור אשאל כאן', 4000); render(); }
-    catch (x) { fail(x); busy(e.target, 0); } };
+    await api('jAdd', { kind: 'פתק', cat: 'שינוי', text: '✏️ לשנות: ' + t + ' · ✅ עודכן מיד: ' + done + (u.left.length ? ' · ❓ עוד לא טופל: ' + u.left.join(' · ') : ''), imgs: imgs, phase: JS.phase }).catch(z => console.warn(z));
+    if (qa) await api('jAdd', { kind: 'תשובה', cat: qa.id, text: 'נענה בשינוי: ' + t.slice(0, 120), phase: qa.ph }).catch(z => console.warn(z));
+    closeSheet(); render(); if (!pl.length) return toast('✅ עודכן' + (had ? '. אם האימון בלוח השנה של הטלפון, למחוק אותו גם שם' : ''), had ? 5000 : 2500);
+    const s = sheet('<div class="big">✅ עודכן</div>' + pl.map(a => '<div class="card" style="padding:10px 12px"><span>' + jBdi('🥊 ' + a.gym + ' ' + jDayName(a.date) + ' ב-' + a.time) + '</span></div>').join('') + '<div class="mut">רוצה תזכורת גם כשהאפליקציה סגורה?' + (had ? ' אם האימון הקודם כבר בלוח השנה, למחוק אותו שם.' : '') + '</div><button class="btn or" id="pic">📅 להוסיף ללוח השנה בטלפון</button><button class="btn line" onclick="closeSheet()">לא צריך</button>');
+    s.querySelector('#pic').onclick = () => { jIcsOpen(pl.map(a => ({ gym: a.gym, date: a.date, time: a.time, min: a.min, place: a.place }))); closeSheet(); }; };
 }
 function jNote() {
   const o = sheet(head('✍️ פתק') + '<textarea id="nt" placeholder="מה קורה? אפשר להכתיב עם המיקרופון במקלדת 🎤"></textarea><button class="btn or" id="go">לשמור</button>');
@@ -6148,7 +6325,7 @@ async function rToday() {
 
   const land = t ? tdTry(() => jHarrCard(d)) || tdTry(() => jLandCard(jAns())) : '', at = land || !d ? '' : tdTry(() => jAfterTrain(d)), q = land || !d ? '' : tdTry(() => jRevCard(d)) || (/id="jat"/.test(at) ? at : '') || tdTry(() => tdStory(d, t, w)) || at, leg = land || q || !d ? '' : tdTry(() => jLegCard(d, t));
   const team = tdTry(askAnsCard) || (d ? tdTry(() => jTeamCard(d)) : ''), gq = (w && w.gq) || {}, wait = (gq.toMe || []).length || (gq.mine || []).some(x => (x.ans || []).some(y => !y.read));
-  frame('<div class="tdh"><div class="mut">יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][n.getDay()] + (city ? ', ' + esc(city) : '') + '</div><h1>' + (tdNear(ev).length ? 'היום שלך מוכן' : 'היום שלך') + '</h1></div>' + tdMove() + team + land + main + tdTry(() => tdKnow(ev)) + (team ? '' : q) +
+  frame('<div class="tdh"><div class="mut">יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][n.getDay()] + (city ? ', ' + esc(city) : '') + '</div><h1>' + (tdNear(ev).length ? 'היום שלך מוכן' : 'היום שלך') + '</h1></div>' + tdMove() + team + land + main + (t ? '<button class="btn line" id="tdch" style="margin:0" onclick="jChange()">✏️ השתנה משהו? כותבים ואני מסדר</button>' : '') + tdTry(() => tdKnow(ev)) + (team ? '' : q) +
     (wait ? '<div class="card"><div class="jl"><b>💬 מחכה לך הודעה בקיר</b><button onclick="go(\'wall\')">לפתוח ›</button></div></div>' : '') +
     tdTry(() => tdNext(ev)) + (team ? '' : leg) + (t ? tdTry(() => tdDone(d)) : '') + tdTry(() => tdWord(d, ev, w)) + tdTry(() => tdTown(w)));
   if (late) again(wp); if (jGeoOn()) setTimeout(jGeoTick, 400); if (t && typeof medCheck === 'function') medCheck(d);
@@ -6182,7 +6359,7 @@ function tdStory(d, t, w) { const now = Date.now(), hr = new Date().getHours(), 
 async function addSheet() {
   if (!JS.data && S.me.prof) try { JS.data = await apiC('journal'); } catch (e) { return fail(e); }
   const g = (c, L) => '<div class="' + c + '">' + L.map(z => '<button onclick="closeSheet();' + z[2] + '"><i>' + z[0] + '</i>' + z[1] + '</button>').join('') + '</div>', t = JS.data && JS.data.trip;
-  sheet(head('מה להוסיף?') + '<div class="lbl">ליומן שלך. רק אתה והצוות רואים</div>' + (t ? g('jq', [['💸', 'הוצאה או קבלה', 'jExpense()'], ['🥊', 'אימון שעשיתי', 'jTrain()'], ['📸', 'תמונה או סרטון', 'jMoment()'], ['✍️', 'פתק', 'jNote()'], ['🎬', 'לספר בסרטון', 'jVlog()']])
+  sheet(head('מה להוסיף?') + (t ? '<button class="btn line" onclick="closeSheet();jChange()">✏️ השתנה משהו? כותבים ואני מסדר</button>' : '') + '<div class="lbl">ליומן שלך. רק אתה והצוות רואים</div>' + (t ? g('jq', [['💸', 'הוצאה או קבלה', 'jExpense()'], ['🥊', 'אימון שעשיתי', 'jTrain()'], ['📸', 'תמונה או סרטון', 'jMoment()'], ['✍️', 'פתק', 'jNote()'], ['🎬', 'לספר בסרטון', 'jVlog()']])
     : '<button class="btn or" onclick="closeSheet();go(\'journal\')">✈️ לספר על הטיול שלי</button>') +
     '<div class="lbl">לקיר. כל הקהילה רואה</div>' + g('comp', [['🖼️', 'העלה מהיום', 'dayShare()'], ['✈️', 'אני טס', 'tripPost()'], ['❓', 'שאלה', 'ask()'], ['👍', 'המלצה', 'guideFlow()'], ['🥊', 'אני באימון עכשיו', 'nowFlow()']])); }
 
