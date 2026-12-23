@@ -426,7 +426,7 @@ function staleBar(on, e) { let b = $('#stale'); if (!on) { if (b) b.remove(); re
   b = document.createElement('button'); b.id = 'stale'; b.className = 'toast'; b.style.cssText = 'bottom:auto;top:10px;border:0;font-family:inherit';
   b.textContent = '📶 מציג מה ששמור בטלפון, לא הצלחתי להתעדכן. לחיצה = לנסות שוב'; b.onclick = () => { b.remove(); render(); }; document.body.appendChild(b); }
 
-const BUILD = '23.12 10:24';
+const BUILD = '23.12 17:08';
 try { if (localStorage.getItem('nm_build') !== BUILD) { Object.keys(localStorage).filter(k => k.indexOf('nmc_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('nm_build', BUILD); } } catch (e) {}
 
 
@@ -1411,7 +1411,7 @@ function placeInfoHtml(p) { const L = (u, t) => u ? '<a target="_blank" rel="noo
   const links = L(p.site, '🌐 אתר') + L(p.ig, '📸 אינסטגרם') + L(maps, '🗺️ גוגל מפות');
   const lines = v => esc(String(v || '').replace(/\s*[;|]\s*/g, '\n').trim());
   const ck = p.checked ? '<small class="mut">נבדק לאחרונה ב-' + esc(String(p.checked).replace(/^(\d{4})-(\d\d)-(\d\d)/, (m, y, mo, d) => +d + '.' + +mo + '.' + y)) + '. מחירים ושעות משתנים, שווה לוודא בהודעה למכון</small>' : '';
-  return (links ? '<div class="plinks">' + links + '</div>' : '') +
+  return (p.kind === 'מכון' && jWay(p.name) ? jWayBtn(p.name, p.id) : '') + (links ? '<div class="plinks">' + links + '</div>' : '') +
     (p.sched ? '<div class="kick">SCHEDULE · 🕒 לוז אימונים</div><div class="pinfo">' + lines(p.sched) + '</div>' : '') +
     (p.prices ? '<div class="kick">PRICES · 💰 מחירים</div><div class="pinfo">' + lines(p.prices) + '</div>' : '') + ((p.sched || p.prices) ? ck : '') +
     (p.fac && p.fac.length ? '<div class="kick">FACILITIES · 🏋️ מה יש במקום</div><div class="chips">' + p.fac.map(f => '<span class="tag">' + esc(f) + '</span>').join('') + '</div>' : ''); }
@@ -4124,7 +4124,11 @@ function qrSvg(url) { const q = qrcode(0, 'M'); q.addData(url); q.make();
 const jDate = t => { const d = new Date(t); return new Date(+d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const J_PHASES = ['לפני הטיסה', 'בשדה', 'נחיתה והגעה', 'במלון', 'בעיר', 'סוף היום', 'חזרה'];
 const J_PREPAID = { 'לינה': 1, 'טיסות': 1 };
-const J_CATS_ICON = { 'אוכל': '🍜', 'תחבורה': '🚕', 'טיסות': '✈️', 'לינה': '🏨', 'אימונים': '🥊', 'בילוי': '🎟️', 'קניות': '🛍️', 'אחר': '•' };
+
+const J_CATS_ICON = { 'אוכל': '🍜', '7-Eleven': '🏪', 'מסאז׳': '💆', 'תחבורה': '🚕', 'טיסות': '✈️', 'לינה': '🏨', 'אימונים': '🥊', 'בילוי': '🎟️', 'קניות': '🛍️', 'אחר': '•' };
+
+const jCatN = c => c === '7-Eleven' ? '<bdi dir="ltr">7-Eleven</bdi>' : esc(c);
+const jCatI = c => c === '7-Eleven' ? '<i aria-hidden="true" style="display:inline-flex;width:20px;height:20px;border-radius:5px;align-items:center;justify-content:center;vertical-align:middle;margin-inline-end:3px;font:900 13px/1 Arial,sans-serif;color:#008061;background:linear-gradient(#F4811F 0 22%,#fff 22% 78%,#EE2526 78%)">7</i>' : J_CATS_ICON[c] || '•';
 
 const J_PACK = [['passport', '🛂 דרכון (גם בטיסה פנימית)'], ['cards', '💳 שני כרטיסי אשראי, לא באותו ארנק'], ['cash', '💵 מזומן בבאט (מוניות, דוכנים, טיפים)'],
   ['phone', '🔌 מטען וכבל לטלפון'], ['power', '🔋 סוללה ניידת, רק בתיק היד'], ['hotel', '🏨 אישור הזמנת המלון (צילום מסך)'], ['addr', '📍 כתובת המלון באנגלית ובתאילנדית (צילום מסך)'],
@@ -4203,7 +4207,7 @@ function jAns() { const o = {}, it = (JS.data || {}).items || []; it.forEach(i =
   const td = jDate(Date.now()), set = (k, v) => { if (!(k in o)) o[k] = v; };
   if (it.some(i => i.kind === 'אימון')) set('gym_city', 'כן, יש לי מכון');
   if (it.some(i => i.kind === 'אימון' && jDate(i.t) === td)) { set('trained_today', 'כן'); set('trained_where', 'מהאימון שנרשם'); }
-  if (it.some(i => ((i.kind === 'הוצאה' && i.cat === 'אוכל') || (i.kind === 'פתק' && i.cat === 'הוצאות')) && jTDay(i.t) === jTDay(Date.now()))) set('day_food', 'נרשם בהוצאות');
+  if (it.some(i => ((i.kind === 'הוצאה' && (i.cat === 'אוכל' || i.cat === '7-Eleven')) || (i.kind === 'פתק' && i.cat === 'הוצאות')) && jTDay(i.t) === jTDay(Date.now()))) set('day_food', 'נרשם בהוצאות');
   if (it.some(i => i.kind === 'סימון' && i.cat === 'הוצאות ' + jTDay(Date.now()))) set('day_food', 'היום נסגר');
 
   const lodge = it.find(i => i.kind === 'הוצאה' && i.cat === 'לינה');
@@ -4307,7 +4311,7 @@ function jBudget(t, x) {
       '<div style="background:#2A2925;border-radius:12px;padding:8px 10px"><div style="font-size:12px;opacity:.75">הוצאת עד היום</div><b style="font-size:17px">' + sh(x.spent) + '</b><div style="font-size:11.5px;opacity:.7">฿' + num(Math.round(x.spent)) + (sofar ? ' · ' + sofar + ' ימים' : '') + '</div></div>' +
       '<div style="background:#2A2925;border-radius:12px;padding:8px 10px"><div style="font-size:12px;opacity:.75">ממוצע ליום</div><b style="font-size:17px">' + (sofar ? sh(daily / sofar) : '–') + '</b><div style="font-size:11.5px;opacity:.7">' + (sofar ? 'בלי לינה וטיסות' : 'מתחיל ביום הראשון בטיול') + '</div></div></div>' +
     (t.budget && days ? '<div style="font-size:12.5px;opacity:.8">' + sh(t.budget) + ' ל-' + days + ' ימים = ' + sh(t.budget / days) + ' ליום</div>' : '') +
-    (cats.length ? '<div style="font-size:12px;opacity:.75;font-weight:800">לפי קטגוריה · סה״כ' + (sofar ? ' · ממוצע ליום' : '') + '</div>' + cats.map(c => '<div class="jl" style="min-height:0;border-top:1px solid #2A2925;padding-top:4px"><span>' + (J_CATS_ICON[c] || '•') + ' ' + esc(c) + '</span><span style="font-weight:800">' + sh(byCat[c]) + (sofar ? ' <small style="opacity:.7;font-weight:700">· ' + sh(byCat[c] / sofar) + '/יום</small>' : '') + '</span></div>').join('') : '<div style="font-size:13px;opacity:.8">עוד אין הוצאות. בכפתור ➕ למטה רושמים הוצאה או מצלמים חשבונית</div>') +
+    (cats.length ? '<div style="font-size:12px;opacity:.75;font-weight:800">לפי קטגוריה · סה״כ' + (sofar ? ' · ממוצע ליום' : '') + '</div>' + cats.map(c => '<div class="jl" style="min-height:0;border-top:1px solid #2A2925;padding-top:4px"><span>' + jCatI(c) + ' ' + jCatN(c) + '</span><span style="font-weight:800">' + sh(byCat[c]) + (sofar ? ' <small style="opacity:.7;font-weight:700">· ' + sh(byCat[c] / sofar) + '/יום</small>' : '') + '</span></div>').join('') : '<div style="font-size:13px;opacity:.8">עוד אין הוצאות. בכפתור ➕ למטה רושמים הוצאה או מצלמים חשבונית</div>') +
     '<div style="display:flex;gap:6px"><button class="btn" style="margin:0;background:#2A2925;color:#fff" onclick="jDrawer(\'exp\')">💸 כל ההוצאות</button><button class="btn" style="margin:0;background:#2A2925;color:#fff" onclick="jEditTrip()">✏️ תקציב ותאריכים</button></div></details>';
 }
 
@@ -4333,7 +4337,7 @@ function jNowList(d, t, x, q) {
     if (p) { const pp = jPlanFull(d, p), soon = p.at - now < 6 * 36e5;
       add(soon ? 75 : 55, '<div class="card" style="border-color:#4AAAE1;gap:6px"><div class="kick">MY PLAN · התוכנית שלי</div><b style="font-size:16px">🥊 ' + jDayName(p.date) + ' ' + jBdi(p.time) + ' · ' + jBdi(p.gym) + '</b>' +
         '<div class="mut">⏱️ <span data-cd="' + p.at + '"></span>. ' + esc(jLeaveTxt(pp)) + '</div>' +
-        '<div style="display:flex;gap:6px"><a class="btn or" style="margin:0;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="' + jDirUrl(p.gym, p.place) + '">🗺️ לפתוח את הדרך</a><button class="btn line" style="margin:0" onclick="jPlanGym()">✏️ לשנות</button></div></div>'); }
+        '<div style="display:flex;gap:6px">' + jWayBtn(p.gym, p.place, 'margin:0') + '<button class="btn line" style="margin:0" onclick="jPlanGym()">✏️ לשנות</button></div></div>'); }
     if (eveOk) add(65, '<div class="card" style="border-color:#15140F;gap:6px"><div class="kick">TONIGHT · 🌙 הערב</div><b style="font-size:16px">מה התוכנית ל' + esc(jDayHeb(eve).split(' · ')[0]) + '?</b><div class="mut">שתי דקות עכשיו, ומחר רק יוצאים מהחדר.</div><button class="btn or" style="margin:0" onclick="jEveAsk(\'' + eve + '\')">📅 לתכנן את מחר</button></div>');
 
 
@@ -4390,9 +4394,9 @@ function jExpDesc(i) { return String(i.text || '').replace(J_PEND, '').replace(/
 function jExpStat(i) {
   const desc = jExpDesc(i), pend = !(i.amt > 0) && (J_PEND.test(i.text || '') || !!i.media), uns = !pend && /\(לבדוק\)/.test(i.text || ''), old = Date.now() - i.t > 12 * 36e5;
   const sh = '₪' + num(Math.round(i.amt / jRate())) + ' <small class="mut">(฿' + num(Math.round(i.amt)) + ')</small>';
-  if (pend) return old ? { s: 'warn', h: '⚠️ החשבונית עוד לא נקראה · ' + esc(i.cat || 'הוצאה'), fix: 'להקליד סכום' } : { s: 'read', h: '⏳ קוראים את החשבונית · ' + esc(i.cat || 'הוצאה') + ' <small class="mut">(הצוות ממלא את הסכום, לא צריך לעשות כלום)</small>' };
-  if (uns) return { s: 'warn', h: '⚠️ לא בטוח בסכום: ' + sh + ' · ' + esc(i.cat) + (desc ? ' · ' + esc(desc) : ''), fix: 'לבדוק' };
-  return { s: 'ok', h: '✓ ' + sh + ' · ' + esc(i.cat || 'אחר') + (desc ? ' · ' + jBdi(desc) : '') };
+  if (pend) return old ? { s: 'warn', h: '⚠️ החשבונית עוד לא נקראה · ' + jCatN(i.cat || 'הוצאה'), fix: 'להקליד סכום' } : { s: 'read', h: '⏳ קוראים את החשבונית · ' + jCatN(i.cat || 'הוצאה') + ' <small class="mut">(הצוות ממלא את הסכום, לא צריך לעשות כלום)</small>' };
+  if (uns) return { s: 'warn', h: '⚠️ לא בטוח בסכום: ' + sh + ' · ' + jCatN(i.cat) + (desc ? ' · ' + esc(desc) : ''), fix: 'לבדוק' };
+  return { s: 'ok', h: '✓ ' + sh + ' · ' + jCatN(i.cat || 'אחר') + (desc ? ' · ' + jBdi(desc) : '') };
 }
 function jExpLine(i, drawer) { const st = jExpStat(i), img = String(i.media || '').split(',').filter(x => x && x.indexOf('d:') && x.indexOf('v:'))[0];
   return '<div class="card jw jw-' + st.s + '" data-w="' + esc(i.id) + '"><div class="jl" style="gap:8px;min-height:0">' + (img ? '<img class="thumb" style="width:44px;height:44px" data-f="' + esc(img) + '" alt="">' : '') +
@@ -4883,14 +4887,17 @@ const J_REV = [['go', 'הגעת לאימון?', ['הגעתי בזמן', 'באי�
   ['welcome', 'איך קיבלו אותך (ישראלים)?', ['בחום', 'רגיל', 'קר']], ['reviews', 'מה שכתוב בגוגל נכון?', ['נכון', 'חלקית', 'לא', 'לא בדקתי']], ['reco', 'היית ממליץ לבא אחריך?', ['כן', 'תלוי', 'לא']]];
 function jPlansAll(d) { return ((d || JS.data || {}).items || []).filter(i => i.kind === 'פתק' && i.cat === 'תוכנית').map(i => { const m = String(i.text).match(J_PLAN_RX);
   return m && { id: i.id, gym: m[1], date: m[2], time: m[3], min: +m[4] || 0, place: i.place || '', at: new Date(m[2] + 'T' + m[3]).getTime(), mt: i.t }; }).filter(Boolean); }
+
+function jRevWhen(p) { const t = new Date(p.at), h = t.getHours(), D = x => jDate(x - 4 * 36e5), n = Date.now(), d = D(p.at), z = x => String(x).padStart(2, '0');
+  return '📅 האימון שתכננת ל' + (d === D(n) ? 'היום' : d === D(n - 864e5) ? 'אתמול' : 'יום ' + 'אבגדהוש'[t.getDay()] + '׳ ' + z(t.getDate()) + '.' + z(t.getMonth() + 1)) + ' ' + (h < 4 ? 'בלילה' : h < 12 ? 'בבוקר' : h < 15 ? 'בצהריים' : h < 18 ? 'אחר הצהריים' : 'בערב') + ', ' + z(h) + ':' + z(t.getMinutes()); }
 function jRevCard(d) {
   const a = jAns(), now = Date.now();
   const p = jPlansAll(d).find(x => now > x.at + 90 * 6e4 && now < x.at + 36 * 36e5 && !a['gr:' + x.id + ':done']); if (!p) return '';
-  const k = 'gr:' + p.id + ':'; if (a[k + 'go'] === 'לא הלכתי') return '<div class="card" style="border-color:#E25E10;gap:6px"><b>🥊 לא הלכת ל-' + jBdi(p.gym) + ', קורה. מה קרה?</b><div class="chips" id="rvw">' +
+  const k = 'gr:' + p.id + ':'; if (a[k + 'go'] === 'לא הלכתי') return '<div class="card" style="border-color:#E25E10;gap:6px"><b>🥊 לא הלכת ל-' + jBdi(p.gym) + ', קורה. מה קרה?</b><div class="mut">' + jRevWhen(p) + '</div><div class="chips" id="rvw">' +
     ['לא קמתי', 'הדרך הסתבכה', 'עייף או כואב', 'שיניתי תוכנית'].map(x => '<button data-k="' + k + 'why" data-v="' + x + '">' + x + '</button>').join('') + '</div><button class="btn or" style="margin:0" onclick="jPlanGym()">📅 לקבוע אימון חדש</button></div>';
   const q = J_REV.find(r => !(k + r[0] in a)); if (!q) return '';
   const n = J_REV.indexOf(q) + 1;
-  return '<div class="card" style="border-color:#E25E10;border-width:2px;gap:6px"><div class="kick">HOW WAS IT · איך היה האימון · שאלה ' + n + ' מתוך ' + J_REV.length + '</div><b style="font-size:16px">🥊 ' + jBdi(p.gym) + ': ' + q[1] + '</b><div class="chips" id="rvw">' +
+  return '<div class="card" style="border-color:#E25E10;border-width:2px;gap:6px"><div class="kick">HOW WAS IT · איך היה האימון · שאלה ' + n + ' מתוך ' + J_REV.length + '</div><b style="font-size:16px">🥊 ' + jBdi(p.gym) + ': ' + q[1] + '</b><div class="mut" style="font-weight:800">' + jRevWhen(p) + '</div><div class="chips" id="rvw">' +
     q[2].map(x => '<button data-k="' + k + q[0] + '" data-v="' + x + '"' + (q[0] === 'stars' ? ' style="min-height:44px"' : '') + '>' + (q[0] === 'stars' ? x.length + ' ★' + (x.length === 1 ? ' · גרוע' : x.length === 5 ? ' · מעולה' : '') : x) + '</button>').join('') + '</div>' + (n > 3 ? '<button class="lnk" style="background:none;border:0;color:#666052;font-weight:700;padding:6px 0;text-align:right" data-k="' + k + 'done" data-v="דילג">אחר כך</button>' : '') + '</div>';
 }
 document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('#rvw button,button[data-k^="gr:"]'); if (!b || !b.dataset.k) return;
@@ -5081,6 +5088,62 @@ function jHotel() { const it = ((JS.data || {}).items || []).find(i => i.kind ==
 const AREA_EN = { 'בנגקוק': 'Bangkok', 'פוקט': 'Phuket', 'צפון': 'Chiang Mai', 'קו סמוי': 'Koh Samui', 'קו פנגן': 'Koh Phangan', 'קראבי': 'Krabi' };
 function jPlaceRow(id, name) { return (S.placeList || []).find(x => id ? x.id === id : x.kind === 'מכון' && normCity(x.name) === normCity(name)) || null; }
 function jDirTo(q, here) { const h = here ? '' : jHotel(); return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q) + (h ? '&origin=' + encodeURIComponent(h) : '') + '&travelmode=transit'; }
+
+
+
+
+const jCarWay = (dest, time, cost, x) => ({ m: '🚕 מכונית (Grab / Bolt)', tag: 'עד הדלת', time: time, cost: cost, mode: 'driving', when: x.when || 'הכי פשוט, ובלי הליכה בחום.',
+  steps: [].concat(x.before || [], ['📱 מזמינים מכונית|באפליקציית Grab או Bolt בוחרים Car, לא Bike.' + (x.see ? ' לפני שלוחצים, לבדוק במפה: ' + x.see : '') + ' המחיר מופיע לפני שמזמינים.|>' + dest], x.th ? ['🗣️ אם הנהג לא מכיר|מראים לו את הכתובת בתאית.|@' + x.th] : [], x.after || []) });
+const J_APP_PRICE = 'המחיר מופיע באפליקציה לפני שמזמינים', J_GREEN = 'הקו הירוק של ה-BTS, הרכבת העילית. ';
+const J_WAYS = [
+  [/sinbi(?!.*stadium)/i, { q: 'Sinbi Muay Thai, Saiyuan 9, Rawai, Phuket', src: 'המיקום, זמני הנסיעה וההליכה לפי מפת OpenStreetMap, נבדק ב-23.12.2026. הכתובת מאתר המכון. מחירים, אוטובוס וזמן ההמתנה למכונית לפי מדריכי טיולים, אז יכולים להשתנות.', R: [
+    jCarWay('Sinbi Muay Thai', 'בלי פקקים: מחוף ראוואי 5 דק׳, מנאי הארן 7, מקאטה 11, מפאטונג 24, מהשדה כשעה', 'משדה התעופה ฿420–750. ממקום אחר: המחיר באפליקציה', { when: 'כמעט תמיד. להזמין רבע שעה לפני שרוצים לצאת, כי מחכים למכונית.', see: 'הנקודה ברחוב Saiyuan 9.', th: 'ซินบี้ มวยไทย ซอยไสยวน 9 ราไวย์ ภูเก็ต',
+      after: ['📍 נכנסים לרחוב הקטן|מהרחוב Sai Yuan Road פונים אליו. המכון בערך 240 מטר פנימה. אם הנהג עוצר בפינה, ממשיכים ברגל 3 דקות.|Saiyuan 9', '🌙 חוזרים אחרי אימון ערב|מזמינים מכונית חזרה מתוך המכון, לפני שיוצאים לרחוב. ההמתנה בראוואי יכולה להיות 8–15 דקות, ובערב יותר.'] }),
+    { m: '🚌 אוטובוס + הליכה', tag: 'זול, ארוך', time: 'מהשדה בערך שעתיים, ועוד 28 דק׳ הליכה', cost: '฿100', mode: 'transit', when: 'ביום, בלי מזוודה. לא לפני אימון.',
+      steps: ['🚌 עולים על האוטובוס|הקו שבין שדה התעופה לראוואי. משלמים לנהג במזומן או בהצמדת כרטיס אשראי.|Phuket Smart Bus', '🚏 יורדים בתחנה לפני האחרונה|להגיד לנהג את השם כשעולים.|Sai Yuan', '🚶 הולכים עד סוף הרחוב הזה|הוא מתחיל בערך 100 מטר מהתחנה, ונמשך 1.6 ק״מ. בערך 22 דקות.|Soi Samakkhi 2', '🚶 ימינה, ומיד שמאלה|בסוף פונים ימינה ל-Sai Yuan Road, ואחרי 30 מטר שמאלה לרחוב הקטן הזה.|Saiyuan 10', '🥊 המכון מימין|אחרי בערך 230 מטר פונים ימינה, ועוד 50 מטר.|Sinbi Muay Thai'] }] }],
+  [/\bRSM\b|rajadamnern singha/i, { q: 'RSM Rajadamnern Singha Muay Thai Academy Bangkok', src: 'המסלול והמרחק לפי מפת OpenStreetMap, נבדק ב-23.12.2026.', R: [
+    { m: '🚆 רכבת + הליכה קצרה', tag: 'הכי צפוי', time: '5 דק׳ הליכה מהתחנה', cost: 'כרטיס רכבת, לפי המרחק', mode: 'transit', when: 'תמיד. האזור פקוק ברוב היום.',
+      steps: ['🚆 יורדים בתחנה הזו|' + J_GREEN + 'מי שמגיע ברכבת התחתית (MRT) יורד ב-Sukhumvit, באותו צומת.|Asok', '🚪 יוצאים ביציאה 6|בערך 150 מטר על הגשר ובמדרגות, עד הרחוב הראשי Sukhumvit.|Exit 6', '🚶 הולכים עד פינת הרחוב הזה|בערך 100 מטר לאורך Sukhumvit, ואז שמאלה לתוכו.|Sukhumvit 23', '🏢 נכנסים לבניין|אחרי 60 מטר, מצד ימין. המכון בקומה 2.|Jasmine City'] }] }],
+  [/yokkao/i, { q: 'YOKKAO Training Center Bangkok Sukhumvit 16', warn: '🎟️ באתר המכון כתוב שכניסה בודדת היא רק בהזמנה מראש. קודם מזמינים, אחר כך יוצאים.', src: 'המסלול והמרחק לפי מפת OpenStreetMap, נבדק ב-23.12.2026. באתר המכון כתוב 5 דקות מהתחנה, ובמפה יוצא קילומטר.', R: [
+    { m: '🚆 רכבת + הליכה', tag: 'צפוי', time: 'בערך רבע שעה הליכה מהתחנה', cost: 'כרטיס רכבת, לפי המרחק', mode: 'transit', when: 'כשלא חם מדי. קילומטר ברגל.',
+      steps: ['🚆 יורדים בתחנה הזו|' + J_GREEN + '|Asok', '🚪 יוצאים ביציאה 4|ומשם בערך 270 מטר עד הרחוב Sukhumvit 16. לפתוח את המפה, יש כמה פניות.|Exit 4', '🚶 שמאלה, והולכים ברחוב הזה|בערך 600 מטר.|Sukhumvit 16', '🥊 פונים ימינה לרחוב בלי שם|אחרי 60 מטר שמאלה, ועוד 60 מטר. לפתוח את המפה כאן.|YOKKAO'] },
+    jCarWay('YOKKAO Training Center', 'לפי הפקקים', J_APP_PRICE, { see: 'הנקודה ליד Sukhumvit 16.' })] }],
+  [/watchara/i, { q: 'Watchara Muay Thai Gym Sukhumvit Soi 1 Bangkok', src: 'המסלול והמרחק לפי מפת OpenStreetMap, נבדק ב-23.12.2026. הכניסה לבניין לפי מדריכי טיולים.', R: [
+    { m: '🚆 רכבת + הליכה קצרה', tag: 'הכי צפוי', time: '3–4 דק׳ הליכה מהתחנה', cost: 'כרטיס רכבת, לפי המרחק', mode: 'transit', when: 'תמיד.',
+      steps: ['🚆 יורדים בתחנה הזו|' + J_GREEN + '|Phloen Chit', '🚪 יוצאים ביציאה 3|וממשיכים ישר בערך 120 מטר.|Exit 3', '🚶 שמאלה לרחוב הזה|בערך 110 מטר פנימה.|Sukhumvit 1', '🏢 עולים לקומה 2|המכון מעל מסעדה עם גג כתום. הכניסה לא בולטת.|Watchara Muay Thai'] }] }],
+  [/kru\s?dam/i, { q: 'Krudam Gym Sukhumvit 36 Bangkok', warn: '⚠️ המסלול ברגל לפי אתרי הזמנות, ולא נבדק מול מפה. ללכת עם המפה פתוחה.', src: 'הכתובת לפי מדריך Time Out.', R: [
+    { m: '🚆 רכבת + הליכה', tag: 'צפוי', time: 'בערך 10 דק׳ הליכה מהתחנה', cost: 'כרטיס רכבת, לפי המרחק', mode: 'transit', when: 'כשלא חם מדי.',
+      steps: ['🚆 יורדים בתחנה הזו|' + J_GREEN + '|Thong Lo', '🚪 יוצאים ביציאה 2|וממשיכים ישר עד הרחוב Sukhumvit 36. לפתוח את המפה.|Exit 2', '🚶 שמאלה לרחוב הזה|בערך 700 מטר ישר.|Sukhumvit 36', '🥊 מחפשים את המכון|מספר 67. לפי אתרי ההזמנות השלט בצד שמאל.|Krudam Gym'] },
+    jCarWay('Krudam Gym', 'לפי הפקקים', J_APP_PRICE, { see: 'מספר 67 ברחוב Sukhumvit 36.' })] }],
+  [/bangkok fight lab/i, { q: 'Bangkok Fight Lab Sukhumvit 50', src: 'המסלול והמרחק לפי מפת OpenStreetMap, נבדק ב-23.12.2026.', R: [
+    { m: '🚆 רכבת + הליכה קצרה', tag: 'הכי צפוי', time: '5 דק׳ הליכה מהתחנה', cost: 'כרטיס רכבת, לפי המרחק', mode: 'transit', when: 'תמיד.',
+      steps: ['🚆 יורדים בתחנה הזו|' + J_GREEN + '|On Nut', '🚪 יוצאים ביציאה 2|וממשיכים בערך 65 מטר.|Exit 2', '🚶 שמאלה לרחוב הזה|בערך 330 מטר פנימה.|Sukhumvit 50', '🥊 שמאלה לרחוב קטן|המכון 20 מטר משם.|Soi Ari Rak'] }] }],
+  [/^f\.?\s?a\.?\s+group/i, { q: 'F.A. Group Muay Thai Gym Chatuchak Bangkok', src: 'מקורות שונים נותנים מספרי בית שונים ברחוב Vibhavadi Rangsit, אז היעד הוא שם המכון.', R: [
+    jCarWay('FA Group Muay Thai', 'לפי הפקקים', J_APP_PRICE, { see: 'הנקודה באזור Chatuchak, ליד תחנת הרכבת Mo Chit.', after: ['🥊 מגיעים|אם הנהג עוצר ולא רואים את המכון, לפתוח את המפה כאן.|FA Group'] })] }],
+  [/^samart/i, { q: 'Samart Payakaroon Gym Soi Sai Mai 31 Bangkok', src: 'ההליכה והכתובת לפי אתר המכון. זמני הנסיעה בערך, ממטיילים.', R: [
+    jCarWay('Samart Payakaroon Gym', 'משדה דון מואנג בערך 20 דק׳', J_APP_PRICE, { see: 'הנקודה ברחוב Soi Sai Mai 31.', after: ['📍 מגיעים לרחוב הזה|המכון במספר 44/9.|Soi Sai Mai 31'] }),
+    { m: '🚆 רכבת + הליכה', tag: 'צפוי וזול', time: 'מתחנת Asok בערך 45 דק׳, ועוד 20 דק׳ הליכה', cost: 'פחות מ-฿100', mode: 'transit', when: 'בשעות פקקים, ומי שלא אכפת לו ללכת.',
+      steps: ['🚆 נוסעים צפונה עד התחנה האחרונה|' + J_GREEN + 'כולם יורדים שם.|Khu Khot', '🚪 יוצאים ביציאה 2|לכיוון תחנת המשטרה.|Exit 2', '🚓 עוברים בשטח תחנת המשטרה|ככה כתוב באתר המכון. יוצאים מהיציאה האחורית, ליד חניית האופנועים.|Khu Khot Police Station', '🌉 חוצים את הגשר, ומיד שמאלה|הגשר מעל התעלה.|Hok Wa Bridge', '🚶 הולכים ישר קילומטר|בערך 20 דקות לאורך התעלה. לפתוח את המפה, כדי לא לפספס את הפנייה למכון.|Liap Khlong Hok Wa', '🥊 מגיעים|המכון במספר 44/9.|Soi Sai Mai 31'] }] }],
+  [/^lanna/i, { q: 'Lanna Muay Thai Saraphi Chiang Mai', src: 'הכתובת מאתר המכון, והמרחק ממדריך טיולים. מחיר נסיעה לא מצאנו.', R: [
+    jCarWay('Lanna Muay Thai', 'לפי הפקקים. 8 ק״מ דרומית לעיר העתיקה', J_APP_PRICE, { see: 'הנקודה באזור Saraphi, ולא בתוך צ׳יאנג מאי.', after: ['🌙 חוזרים אחרי אימון ערב|המכון מחוץ לעיר. לשאול במכון, כשמגיעים, איך הכי טוב לחזור.'] })] }],
+  [/^santai/i, { q: 'Santai Muay Thai San Kamphaeng Chiang Mai', src: 'לפי אתר המכון. המיקום לפי מפת OpenStreetMap, נבדק ב-23.12.2026.', R: [
+    { m: '🛻 איסוף של המכון', tag: 'הכי פשוט', time: 'לפי התיאום. 13 ק״מ ממרכז צ׳יאנג מאי, 17 מהשדה', cost: '฿500', mode: 'driving', when: 'עם מזוודה, או בפעם הראשונה.',
+      steps: ['✉️ כותבים למכון מראש|בטופס יצירת הקשר באתר שלהם, muay-thai-santai.com. כותבים יום, שעה ומאיפה לאסוף.', '📍 מוודאים נקודת מפגש|לבקש מהם לכתוב איפה בדיוק הרכב מחכה.'] },
+    jCarWay('Santai Muay Thai', 'לפי הפקקים. 13 ק״מ ממרכז צ׳יאנג מאי', J_APP_PRICE + '. במונית או טוקטוק: ฿400–600 לפי המכון', { see: 'הנקודה באזור San Kamphaeng.', after: ['🛕 אם הנהג לא מוצא|אומרים לו את שם המקדש. המכון בערך 20 מטר ממנו.|@Wat Santai', '🥊 מוודאים שזה המכון הנכון|יש עוד מכונים באזור. לא יורדים לפני שרואים את השלט.|Santai Muay Thai'] })] }]
+];
+function jWay(name) { const w = J_WAYS.find(x => x[0].test(String(name || ''))); return w ? w[1] : null; }
+function jGymWay(name) { const w = jWay(name); if (!w) return;
+  const maps = m => esc(jDirTo(w.q).replace(/travelmode=\w+$/, 'travelmode=' + m));
+  const o = sheet(head('🧭 איך מגיעים ל-' + jBdi(name)) + (w.warn ? '<div class="card" style="border-color:#E25E10;font-weight:800;line-height:1.5">' + jBdi(w.warn) + '</div>' : '') + w.R.map((r, k) => '<div class="card" style="gap:6px' + (k ? '' : ';border-color:#4AAAE1') + '"><div class="jl"><b>' + r.m + '</b><span class="mut" style="font-size:12px;font-weight:800">' + r.tag + '</span></div>' +
+    '<div style="font-weight:800;line-height:1.5">⏱️ ' + jBdi(r.time) + '<br>💸 ' + jBdi(r.cost) + '</div><div class="mut" style="font-size:12.5px">מתי: ' + jBdi(r.when) + '</div>' +
+    '<button class="btn ' + (k ? 'line' : 'or') + '" data-go="' + k + '">▶ צעד אחר צעד</button><a class="btn line" style="color:#15140F;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="' + maps(r.mode) + '">🗺️ לפתוח בגוגל מפות</a></div>').join('') +
+    '<div class="mut" style="font-size:12.5px">' + jBdi(w.src) + '</div>');
+  o.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const key = 'gym|' + name + '|' + b.dataset.go, tk = 'nm_stept_' + key;
+    if (Date.now() - (+localStorage.getItem(tk) || 0) > 4 * 36e5) localStorage.removeItem('nm_step_' + key);
+    localStorage.setItem(tk, Date.now()); closeSheet(); jStepper(Object.assign({ q: w.q }, w.R[+b.dataset.go]), 'gym', key); }); }
+
+function jWayBtn(gym, id, style) { return jWay(gym) ? '<button class="btn or"' + (style ? ' style="' + style + '"' : '') + ' data-way="' + esc(gym) + '" onclick="jGymWay(this.dataset.way)">🧭 איך מגיעים</button>'
+  : '<a class="btn or"' + (style ? ' style="' + style + ';color:#15140F;text-decoration:none;text-align:center"' : '') + ' target="_blank" rel="noopener" href="' + esc(jDirUrl(gym, id)) + '">🗺️ לפתוח את הדרך</a>'; }
 function jDirUrl(gym, id) { const p = jPlaceRow(id, gym); return jDirTo(gym + ' ' + (AREA_EN[(p && p.area) || myArea()] || 'Thailand')); }
 function jDayName(date) { const t = jDate(Date.now() - 4 * 36e5), tm = jDate(Date.now() + 864e5 - 4 * 36e5); return date === t ? 'היום' : date === tm ? 'מחר' : date.slice(8, 10) + '/' + date.slice(5, 7); }
 
@@ -5379,12 +5442,13 @@ const jPh = a => a.filter(n => J_PHOTOS[n]).map(n => '<img src="' + J_PHOTOS[n] 
 
 function jStepper(r, dir, key, n) {
   const st = r.steps, K = 'nm_step_' + key; n = n == null ? Math.min(+localStorage.getItem(K) || 0, st.length - 1) : n; localStorage.setItem(K, n);
-  const t = jStep(st[n]), o = sheet(head(r.m + ' · שלב ' + (n + 1) + ' מתוך ' + st.length) +
+  const t = jStep(st[n]), o = sheet(head(dir === 'gym' ? r.m : r.m + ' · שלב ' + (n + 1) + ' מתוך ' + st.length) +
     '<div style="display:flex;flex-wrap:wrap;gap:4px">' + st.map((x, i) => '<button data-j="' + i + '" style="border-radius:10px;padding:4px 8px;font-size:12px;font-weight:800;border:1.5px solid #15140F;background:' + (i === n ? '#15140F;color:#fff' : i < n ? '#E8F4FC;color:#15140F' : '#FFFDF8;color:#15140F') + '">' + (i < n ? '✓ ' : '') + jBdi(jStep(x)[0]) + '</button>').join('') + '</div>' +
-    '<div class="card" style="border-color:#4AAAE1;border-width:2px;gap:8px"><div class="big">' + jBdi(t[0]) + '</div>' + (t[2] ? '<div style="background:#15140F;color:#fff;border-radius:12px;padding:10px 12px;font-weight:800">🔎 מחפשים בשלט: <span dir="ltr" style="color:#FFB547;font-size:19px">' + esc(t[2]) + '</span></div>' : '') + jPh(t[3]) + (t[1] ? '<div style="font-size:17px;line-height:1.55">' + jBdi(t[1]) + '</div>' : '') + '</div>' +
+    '<div class="card" style="border-color:#4AAAE1;border-width:2px;gap:8px"><div class="big">' + jBdi(t[0]) + '</div>' + (t[2] ? '<div style="background:#15140F;color:#fff;border-radius:12px;padding:10px 12px;font-weight:800">' + (t[2][0] === '>' ? '✍️ כותבים ביעד: ' : t[2][0] === '@' ? '🗣️ להראות לנהג: ' : '🔎 מחפשים בשלט: ') + '<span dir="ltr" style="color:#FFB547;font-size:19px">' + esc(t[2].replace(/^[>@]/, '')) + '</span></div>' : '') + jPh(t[3]) + (t[1] ? '<div style="font-size:17px;line-height:1.55">' + jBdi(t[1]) + '</div>' : '') + '</div>' +
     (dir === 'out' ? '<div class="mut" style="font-size:12.5px">בכיוון לשדה: אותו מסלול, מהסוף להתחלה.</div>' : '') +
-    (r.mode === 'transit' ? '<div class="mut" style="font-size:12.5px">' + J_FIND_ST + '</div>' : '') +
-    (n < st.length - 1 ? '<button class="btn or" id="sn">✓ עשיתי, הבא</button>' : '<button class="btn or" id="sd">🏁 הגעתי!</button>') +
+    (r.mode === 'transit' && (dir !== 'gym' || /^🚆/.test(t[0])) ? '<div class="mut" style="font-size:12.5px">' + J_FIND_ST + '</div>' : '') +
+    (n < st.length - 1 ? '<button class="btn or" id="sn">✓ עשיתי, הבא</button>' : '<button class="btn or" id="sd">🏁 ' + (dir === 'gym' ? 'סיימתי את הדרך' : 'הגעתי!') + '</button>') +
+    (dir === 'gym' ? '<a class="btn line" style="color:#15140F;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="' + esc(jDirTo(r.q, 1).replace(/travelmode=\w+$/, 'travelmode=' + (r.mode === 'driving' ? 'driving' : /^(🚆|🚌|🚏)/.test(t[0]) ? 'transit' : 'walking'))) + '">🗺️ מפה מהמקום שלי</a>' : '') +
     (n ? '<button class="btn line" id="sp">→ שלב קודם</button>' : '') +
     '<div class="chips"><button id="sq">🤔 התבלבלתי כאן</button></div><div id="sqw"></div>');
   o.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { closeSheet(); jStepper(r, dir, key, +b.dataset.j); });
@@ -5393,7 +5457,7 @@ function jStepper(r, dir, key, n) {
   o.querySelector('#sq').onclick = () => { const w = o.querySelector('#sqw'); if (w.innerHTML) return;
     w.innerHTML = '<textarea id="sqt" style="min-height:54px" placeholder="מה ראית ומה לא היה ברור? (אפשר להכתיב 🎤)"></textarea><button class="btn line" id="sqs">לשלוח לצוות, נדייק את השלב</button>';
     w.querySelector('#sqs').onclick = async e => { busy(e.target, 1); try { await api('jAdd', { kind: 'פתק', cat: 'דרך', text: '🤔 התבלבלתי ב"' + jStep(st[n])[0] + '" (' + r.m + ', ' + key + '): ' + w.querySelector('#sqt').value.trim(), phase: JS.phase }); toast('✅ תודה. נדייק את השלב הזה לבא אחריך'); w.innerHTML = ''; } catch (x) { fail(x); busy(e.target, 0); } }; };
-  const dn = o.querySelector('#sd'); if (dn) dn.onclick = () => { localStorage.removeItem(K); closeSheet(); toast('🎉 הגעת! כמה עלה וכמה זמן לקח? זה עוזר לבא אחריך', 4000); render(); if (dir === 'in') setTimeout(() => jHood(), 600); };
+  const dn = o.querySelector('#sd'); if (dn) dn.onclick = () => { localStorage.removeItem(K); closeSheet(); toast(dir === 'gym' ? '🥊 אימון טוב! אחרי האימון אשאל איך היה' : '🎉 הגעת! כמה עלה וכמה זמן לקח? זה עוזר לבא אחריך', 4000); render(); if (dir === 'in') setTimeout(() => jHood(), 600); };
 }
 function jArea(a) { const it = (JS.data || {}).items || [], lodge = it.find(i => i.kind === 'הוצאה' && i.cat === 'לינה');
   if (a.hotel_area && a.hotel_area !== 'דילגתי') return a.hotel_area;
@@ -5478,7 +5542,7 @@ async function jPrices() {
   try {
     const r = JS.prices = await api('prices');
     o.querySelector('.load').outerHTML = '<div class="mut">מה מטיילים שילמו בפועל, מכל היומנים, בלי שמות. ככה יודעים אם מנסים לעקוץ אותך.</div>' +
-      (r.length ? r.map(c => '<div class="card"><div class="jl"><b>' + (J_CATS_ICON[c.cat] || '•') + ' ' + esc(c.cat) + '</b><span class="mut">' + c.n + ' רישומים</span></div>' +
+      (r.length ? r.map(c => '<div class="card"><div class="jl"><b>' + jCatI(c.cat) + ' ' + jCatN(c.cat) + '</b><span class="mut">' + c.n + ' רישומים</span></div>' +
         '<div class="ptxt">בדרך כלל ฿' + num(c.med) + ' <small class="mut">(בין ฿' + num(c.lo) + ' ל-฿' + num(c.hi) + ')</small></div>' +
         c.items.map(i => '<div class="jl" style="font-size:13px;min-height:0"><span>' + esc(i.text) + '</span><b>฿' + num(i.amt) + '</b></div>').join('') + '</div>').join('')
         : '<div class="mut">עוד אין מחירים. כל הוצאה שתרשום עם תיאור ("Grab מהשדה לסוקומוויט") הופכת למחיר הוגן לבא אחריך.</div>') +
@@ -5495,11 +5559,11 @@ function jPack() {
 function jExpense() {
   const st = { cat: 'אוכל', imgs: [] };
   const o = sheet(head('💸 הוצאה') + '<input id="am" type="number" inputmode="decimal" placeholder="כמה? (באט)" style="font-size:26px;font-weight:800;text-align:center">' +
-    '<div class="chips" id="ct">' + (JS.data.cats || Object.keys(J_CATS_ICON)).map(c => '<button class="' + (c === st.cat ? 's' : '') + '" data-c="' + c + '">' + (J_CATS_ICON[c] || '') + ' ' + c + '</button>').join('') + '</div>' +
+    '<div class="chips" id="ct">' + Object.keys(J_CATS_ICON).map(c => '<button class="' + (c === st.cat ? 's' : '') + '" data-c="' + c + '">' + jCatI(c) + ' ' + jCatN(c) + '</button>').join('') + '</div>' +
     '<div class="mut" id="fp" style="font-size:12.5px"></div><div class="seg" id="wn"><button class="s">היום</button><button>אתמול</button></div><input id="nt" placeholder="על מה? (למשל: Grab משדה דון מואנג לסוקומוויט) · עוזר לאחרים לדעת מחיר הוגן"><button class="btn line" id="ph">🧾 צילומי חשבוניות (עד 10)</button><div id="md" style="display:flex;gap:6px;flex-wrap:wrap"></div><div class="mut" id="mdc"></div>' +
     '<button class="btn or" id="go">לשמור</button><div class="note" id="ehint">אין לך כוח להקליד? מצלמים רק את החשבוניות, ואני קורא את הסכום מכל אחת. כמה חשבוניות = כמה הוצאות.</div>');
   const hint = () => { const h = o.querySelector('#fp'), c = (JS.prices || []).find(x => x.cat === st.cat);
-    h.innerHTML = c ? '💡 אחרים שילמו על ' + esc(st.cat) + ': בדרך כלל ฿' + num(c.med) + ' (בין ฿' + num(c.lo) + ' ל-฿' + num(c.hi) + ', ' + c.n + ' רישומים)' : '💡 עוד אין מחירים ב' + esc(st.cat) + '. ההוצאה שלך תהיה הראשונה שתעזור לבא אחריך'; };
+    h.innerHTML = c ? '💡 אחרים שילמו על ' + jCatN(st.cat) + ': בדרך כלל ฿' + num(c.med) + ' (בין ฿' + num(c.lo) + ' ל-฿' + num(c.hi) + ', ' + c.n + ' רישומים)' : '💡 עוד אין מחירים ב' + (st.cat === '7-Eleven' ? '-' : '') + jCatN(st.cat) + '. ההוצאה שלך תהיה הראשונה שתעזור לבא אחריך'; };
   o.querySelectorAll('#ct button').forEach(b => b.onclick = () => { st.cat = b.dataset.c; o.querySelectorAll('#ct button').forEach(x => x.classList.toggle('s', x === b)); hint(); });
   (JS.prices ? Promise.resolve(JS.prices) : apiC('prices').then(r => JS.prices = r)).then(hint).catch(() => {});
   st.onImgs = () => { o.querySelector('#ehint').textContent = !st.imgs.length ? 'אין לך כוח להקליד? מצלמים רק את החשבוניות, ואני קורא את הסכום מכל אחת. כמה חשבוניות = כמה הוצאות.'
@@ -5510,6 +5574,8 @@ function jExpense() {
   o.querySelector('#go').onclick = async e => {
     const v = +o.querySelector('#am').value; if (!(v > 0) && !st.imgs.length) return o.querySelector('#am').focus();
     if (v > J_AMT_MAX) { toast('฿' + num(v) + ' נראה כמו מספר חשבונית, לא סכום. כמה עלה?', 4000); return o.querySelector('#am').focus(); }
+
+    if (!(v > 0) && (JS.data.cats || []).length && !JS.data.cats.includes(st.cat)) { toast('ב"\u2066' + st.cat + '\u2069" צריך לכתוב גם כמה עלה', 4000); return o.querySelector('#am').focus(); }
     busy(e.target, 1);
 
     const when = st.ago ? new Date(jDate(Date.now() - 864e5) + 'T20:00:00').getTime() : 0;
@@ -5547,7 +5613,7 @@ function jScanned(r, past, w) {
   const one = (x, k) => '<div class="card" style="padding:10px;gap:6px" data-rc="' + k + '"><div class="jl" style="gap:8px">' + (x.img ? '<img class="thumb" style="width:56px;height:56px" data-f="' + esc(x.img) + '" alt="">' : '') +
       '<span style="flex:1">' + (rd.length > 1 ? '<small class="mut">חשבונית ' + (k + 1) + '</small><br>' : '') + (x.place ? '<b>📍 ' + esc(x.place) + '</b><br>' : '') + (x.sure ? '' : '<small class="mut">לא בטוח שזה הסה"כ</small>') + '</span>' +
       '<span><b data-amt>฿' + num(Math.round(x.amt)) + '</b> <button class="lnk" data-k="' + k + '" style="background:none;border:0;color:#1F6AA8;font-weight:800;font-size:13px;padding:12px 4px">✏️ לתקן</button></span></div>' +
-      '<div class="chips" data-cc="' + k + '">' + cats.map(c => '<button data-c="' + esc(c) + '"' + (c === x.cat ? ' class="s"' : '') + '>' + (J_CATS_ICON[c] || '') + ' ' + esc(c) + '</button>').join('') + '</div></div>';
+      '<div class="chips" data-cc="' + k + '">' + (x.cat && !cats.includes(x.cat) ? [x.cat].concat(cats) : cats).map(c => '<button data-c="' + esc(c) + '"' + (c === x.cat ? ' class="s"' : '') + '>' + jCatI(c) + ' ' + jCatN(c) + '</button>').join('') + '</div></div>';
   const html = rd.length ? '<div class="big">✅ קראתי ' + (rd.length > 1 ? rd.length + ' הוצאות · ฿' + num(Math.round(tot)) : '฿' + num(Math.round(rd[0].amt))) + '</div>' +
       (rd.length > 1 ? '<div class="mut">כל חשבונית לחוד: אפשר לתקן סכום או קטגוריה לכל אחת.</div>' : '') + rd.map(one).join('') + '<div class="mut">נרשם ביומן.</div>'
     : '<div class="big">📥 שמרתי את החשבונית</div><div class="mut">לא הצלחתי לקרוא ממנה סכום. הצוות ימלא אותו כשהוא עובר על היומן, אין צורך לעשות כלום.</div>';
@@ -5555,7 +5621,7 @@ function jScanned(r, past, w) {
   closeSheet(); const o = sheet(html + (an ? '<div class="ptxt" style="font-size:14px">📎 מילאתי גם, בלי לשאול:</div>' + an : '') + '<button class="btn or" id="ok">הבנתי</button>'); loadImgs(o);
   o.querySelectorAll('[data-cc] button').forEach(b => b.onclick = async () => { const k = +b.closest('[data-cc]').dataset.cc, x = rd[k], grp = [...b.parentNode.querySelectorAll('button')], was = x.cat;
     if (b.dataset.c === was) return; grp.forEach(z => { z.classList.toggle('s', z === b); z.disabled = true; });
-    try { await api('jFix', { id: x.id, cat: b.dataset.c }); x.cat = b.dataset.c; toast('🏷️ ' + b.dataset.c); }
+    try { await api('jFix', { id: x.id, cat: b.dataset.c }); x.cat = b.dataset.c; toast('🏷️ \u2066' + b.dataset.c + '\u2069'); }
     catch (y) { fail(y); grp.forEach(z => z.classList.toggle('s', z.dataset.c === was)); } finally { grp.forEach(z => z.disabled = false); } });
   o.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { const k = +b.dataset.k, x = rd[k], box = o.querySelector('[data-rc="' + k + '"]');
     box.insertAdjacentHTML('beforeend', '<div style="display:flex;gap:6px" data-fx><input type="number" inputmode="decimal" value="' + x.amt + '" aria-label="הסכום הנכון של חשבונית ' + (k + 1) + '"><button class="send">לשמור</button></div>'); b.remove();
@@ -6003,7 +6069,7 @@ function tdMain(d, t, ev) {
     const it = d.items, g = it.find(i => i.kind === 'תשובה' && /^goal:/.test(i.cat) && now - i.t < 48 * 36e5 && i.text !== 'דילג'), price = tdPrice(pl), day = jDayName(p.date), lv = jLeave(p), late = p.min && e.act <= now;
     return tdBlack('NEXT · ' + (day === 'היום' ? 'הדבר הבא' : 'האימון הבא · ' + day), late ? 'הזמן לצאת לאימון' : lv ? 'לצאת לאימון ב-' + jBdi(lv) : 'אימון ' + day + ' ב-' + jBdi(p.time),
       [jBdi(p.gym) + (lv || late ? ', האימון ב-' + jBdi(p.time) + '. ' + p.min + ' דקות דרך ועוד רבע שעה להתארגן.' : ''), 'להביא: תחבושות, מים, מגבת ומזומן.' + (price ? ' אימון בודד: ' + jBdi(price) + '.' : ''), g ? '🎯 רצית לעבוד על: ' + esc(g.text) : ''],
-      tdA(jDirUrl(p.gym, p.place), '🗺️ לפתוח את הדרך'), lv && !late ? e.act : p.at, lv && !late ? 'יוצאים' : 'מתחילים'); }
+      jWayBtn(p.gym, p.place), lv && !late ? e.act : p.at, lv && !late ? 'יוצאים' : 'מתחילים'); }
   if (e) { const f = e.f, from = tdAp(f.from), arr = f.t - (f.intl ? 3 : 2) * 36e5, there = (jPlaceOf(jPos()) || {}).ap, at = (there && (!f.from || there === f.from)) || now >= arr, day = tdDay(f.t);
     return tdBlack('NEXT · ✈️ הטיסה' + (J_AP_CITY[f.to] ? ' ל' + esc(J_AP_CITY[f.to]) : '') + (day === 'היום' ? '' : ' · ' + day), at ? 'הטיסה ב-' + jBdi(tdHm(f.t)) : now >= e.act ? 'הזמן לצאת לשדה' : 'לצאת לשדה ב-' + jBdi(tdHm(e.act)),
       [at ? (from ? 'משדה ' + esc(from) + '. ' : '') + 'השער נסגר בדרך כלל 20 דקות לפני ההמראה.' : 'להיות ב' + (from ? esc(from) : 'שדה') + ' עד ' + jBdi(tdHm(arr)) + '. ההמראה ב-' + jBdi(tdHm(f.t)) + '.'],
