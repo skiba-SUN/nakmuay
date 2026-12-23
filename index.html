@@ -90,7 +90,7 @@ textarea{min-height:84px;resize:vertical}
 .stars{color:#E25E10;font-size:13px;letter-spacing:1px;white-space:nowrap}
 .pick{display:flex;gap:6px;justify-content:center;font-size:32px}.pick button{border:0;background:none;padding:4px 7px;min-height:44px;min-width:44px;color:#C9BFA9;font-size:30px;line-height:1.1;font-family:inherit}.pick .on{color:#E25E10}.pick small{display:block;font-size:12px;font-weight:800;color:#666052}.pickl{display:flex;justify-content:space-between;width:262px;max-width:100%;margin:-4px auto 0;font-size:12.5px;font-weight:700;color:#666052}
 .ladder div{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #EDE7DA;padding:7px 0;font-weight:700;font-size:13.5px}
-.ladder .on{color:#15140F}.ladder .off{color:#6E6656}
+.tdots{display:inline-flex;gap:4px;vertical-align:middle;margin-inline-start:6px}.tdots i{width:10px;height:10px;border-radius:50%;border:1.5px solid #1f6a35;box-sizing:border-box}.tdots i.on{background:#1f6a35}.trust summary{min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:700;color:#1f6a35;cursor:pointer;list-style:none}.trust summary::after{content:'ⓘ';margin-inline-start:6px;font-weight:400}.trust summary::-webkit-details-marker{display:none}.ladder .on{color:#15140F}.ladder .off{color:#6E6656}
 .stat{display:flex;gap:8px}.stat div{flex:1;background:#FFFDF8;border:1.5px solid #D8D0BF;border-radius:14px;text-align:center;padding:8px 2px}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:#46423A}
 
 .mdlv{display:flex;gap:10px;align-items:center}.mdlv b{font-size:17px}.mdic{font-size:30px;line-height:1;flex:none}
@@ -132,7 +132,7 @@ textarea{min-height:84px;resize:vertical}
 .reg.row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.reg.row button{flex:none;white-space:nowrap}
 .mission{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px}.mission i{font-style:normal;width:22px;height:22px;border-radius:50%;border:2px solid #C9BFA9;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:none}.mission.d{color:#666052;text-decoration:line-through}.mission.d i{background:#1f7a3a;border-color:#1f7a3a;color:#fff}
 .prog{height:8px;background:#E9E3D6;border-radius:9px;overflow:hidden}.prog div{height:100%;background:linear-gradient(90deg,#FFB547,#FF8A3D)}
-.fit{display:inline-block;font-size:11.5px;font-weight:800;background:#E3F3E8;color:#1F6B35;border-radius:999px;padding:2px 8px;margin-top:3px}.fitq{display:flex;flex-direction:column;gap:3px;text-align:right;width:100%;font-family:inherit;font-size:inherit;border-color:#1F6AA8;cursor:pointer}
+.fit{display:inline-block;font-size:11.5px;font-weight:800;background:#E3F3E8;color:#1F6B35;border-radius:999px;padding:2px 8px;margin-top:3px}.pfr{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 0;border:0;border-top:1px solid #EDE7DA;background:none;font:inherit;color:inherit;text-align:right;cursor:pointer}.pfr>i{font-style:normal;font-size:22px;width:36px;text-align:center;flex:none}.pfr .av{flex:none}.pfr .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.pfr em{font-style:normal;font-weight:800;font-size:13px;color:#1F6AA8;white-space:nowrap}.fitq{display:flex;flex-direction:column;gap:3px;text-align:right;width:100%;font-family:inherit;font-size:inherit;border-color:#1F6AA8;cursor:pointer}
 .pfs summary{min-height:44px;display:flex;align-items:center;gap:6px;font-weight:800;cursor:pointer;border-top:1px solid #EDE7DA;padding-top:4px}.pfs[open] summary{margin-bottom:4px}
 .pio{font-size:11px;font-weight:800;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:2px 8px;white-space:nowrap}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#15140F;color:#fff;border-radius:14px;padding:11px 16px;font-weight:800;z-index:20;max-width:90%;text-align:center}
@@ -428,7 +428,7 @@ function staleBar(on, e) { let b = $('#stale'); if (!on) { if (b) b.remove(); re
   b = document.createElement('button'); b.id = 'stale'; b.className = 'toast'; b.style.cssText = 'bottom:auto;top:10px;border:0;font-family:inherit';
   b.textContent = '📶 מציג מה ששמור בטלפון, לא הצלחתי להתעדכן. לחיצה = לנסות שוב'; b.onclick = () => { b.remove(); render(); }; document.body.appendChild(b); }
 
-const BUILD = '23.12 19:16';
+const BUILD = '23.12 20:22';
 try { if (localStorage.getItem('nm_build') !== BUILD) { Object.keys(localStorage).filter(k => k.indexOf('nmc_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('nm_build', BUILD); } } catch (e) {}
 
 
@@ -893,12 +893,13 @@ function prefsSheet(sec) {
   const chip = (x, on, k) => '<button data-k="' + k + '" class="' + (on ? 's' : '') + '">' + esc(x) + '</button>';
   const o = sheet(head('🎯 מה אתה אוהב בטיול?') + '<div class="mut">ככה תראה מי מהמטיילים בעיר דומה לך, ונסדר לך את המכונים לפי מה שמתאים לך. הכל לא חובה, ונשמר לבד.</div>' +
     '<div class="chips" id="pl">' + PREF_LIKES.map(x => chip(x, (cur.likes || []).indexOf(x) >= 0, 'l')).join('') + '</div>' +
-    '<details class="pfs" id="pfo"><summary>🙋 למה אתה פתוח? <small class="mut" data-n="po"></small></summary><div class="chips" id="po">' + PREF_OPEN.map(x => chip(x, (cur.open || []).indexOf(x) >= 0, 'o')).join('') + '</div></details>' +
-    '<details class="pfs" id="pft"' + (sec === 't' ? ' open' : '') + '><summary>🥊 באימון: מה אתה אוהב, רמה, איזה מכון <small class="mut" data-n="pt"></small></summary><div id="pt">' +
+    '<details class="pfs" id="pfo"' + (sec === 'o' ? ' open' : '') + '><summary>🙋 למה אתה פתוח? <small class="mut" data-n="po"></small></summary><div class="chips" id="po">' + PREF_OPEN.map(x => chip(x, (cur.open || []).indexOf(x) >= 0, 'o')).join('') + '</div></details>' +
+    '<details class="pfs" id="pft"' + (sec === 't' ? ' open' : '') + '><summary>🥊 באימון: מה אתה אוהב, רמה, איזה מכון <small class="mut" data-n="pt"></small></summary><div class="mut">לא חובה. כל בחירה נשמרת לבד.</div><div id="pt">' +
       PREF_TRAIN.map(g => '<div class="lbl">' + g[1] + (g[2] ? ' <small class="mut">(אפשר כמה)</small>' : '') + '</div><div class="chips" data-g="' + g[0] + '" data-m="' + g[2] + '">' +
         g[3].map(x => chip(x, [].concat(tr[g[0]] || []).indexOf(x) >= 0, 't')).join('') + '</div>').join('') + '</div></details>' +
     '<label class="mut" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="psh" style="width:22px;height:22px"' + (cur.share !== false ? ' checked' : '') + '> מי שבאותה עיר יראה את האימונים שתכננתי (מכון ושעה)</label>' +
     '<div id="pst" class="mut" role="status" aria-live="polite" style="min-height:18px;font-weight:800"></div><button class="btn or" id="ps">סיום</button>');
+  if (sec) setTimeout(() => { const d = o.querySelector(sec === 't' ? '#pft' : '#pfo'); if (d) d.scrollIntoView({ block: 'start' }); }, 60);
   const pick = sel => [...o.querySelectorAll(sel + ' button.s')].map(b => b.textContent);
   const read = () => { const t = {}; o.querySelectorAll('#pt .chips').forEach(c => { const v = [...c.querySelectorAll('button.s')].map(b => b.textContent); if (v.length) t[c.dataset.g] = +c.dataset.m ? v : v[0]; });
     return { likes: pick('#pl'), open: pick('#po'), share: o.querySelector('#psh').checked, train: t }; };
@@ -972,6 +973,7 @@ const QUESTS = [
   ['vlog', '🎬 לספר בדקה מה היה היום', 'מקליטים, והצוות מחזיר סיכום כתוב או פוסט מוכן. לא מתפרסם בלי שתחליט', "qGo('journal','jVlog')", c => c.trip, c => c.jt('ולוג') || c.jt('יום')],
   ['ask', '❓ לשאול שאלה שעלתה לך', 'הצוות, או מישהו שהיה שם, עונה תוך כמה שעות', 'qAsk()', () => true, c => c.asks > c.b.asks],
   ['answer', '🙌 לענות לשאלה של מטייל אחר', 'שאלה על מכון או עיר שמחכה לתשובה. מה שאתה יודע חוסך לו טעות', 'helpSheet()', c => c.openQ > 0, c => c.s.answers > c.b.answers],
+  ['pic', '📷 להוסיף תמונת פנים לפרופיל', 'סלפי או תמונה מהגלריה, וככה יזהו אותך במכון. לא חובה', 'editProfile()', c => !c.pic, c => c.pic],
   ['prefs', '🎯 לספר איזה אימון מתאים לך', 'פדים, ספארינג, רמה. נסדר לך את המכונים לפי זה', "qDone('prefs');prefsSheet('t')", c => !c.prefs, c => c.prefs || c.clicked('prefs')],
   ['invite', '👋 להזמין חבר לאפליקציה', 'מישהו שפגשת באימון. הוא מקבל קישור אישי שנפתח בטלפון', "qDone('invite');invite()", c => c.admin, c => c.clicked('invite')]];
 const Q_OF = id => QUESTS.find(q => q[0] === id);
@@ -983,7 +985,7 @@ function qCtx(st) {
   const trip = !!(t && (!t.from || day >= t.from) && (!t.to || day <= t.to));
   const gym = mkGet('nm_place') || ((it.find(i => i.kind === 'אימון' && i.place) || {}).place) || '';
   const posts = (S.wallData && S.wallData.posts) || [];
-  return { p: p, s: p.s || {}, b: (st && st.b) || {}, trip: trip, gym: gym, admin: !!(S.me.admin && !S.me.viewAs), prefs: typeof hasTrain === 'function' && hasTrain(myPrefs()),
+  return { p: p, pic: !!myPhoto(p), s: p.s || {}, b: (st && st.b) || {}, trip: trip, gym: gym, admin: !!(S.me.admin && !S.me.viewAs), prefs: typeof hasTrain === 'function' && hasTrain(myPrefs()),
     planTm: !!(tm && d && typeof jEvePlanned === 'function' && (jEvePlanned(d, tm) || (mkJSON('nm_dayst') || {})[tm] === 'rest')),
     jt: k => it.some(i => i.kind === k && tday(i.t) === day && (k !== 'הוצאה' || i.amt > 0 || /קלוד: לקרוא/.test(i.text || ''))),
     asks: ((p.s || {}).posts || 0) + ((S.wallData && S.wallData.asks) || []).length,
@@ -1393,12 +1395,33 @@ function gymQ(v) { S.gq = v; gymPaint(); }
 function gymClear() { S.gq = ''; S.gtag = ''; const q = $('#gq'); if (q) q.value = ''; gymPaint(); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#gchips [data-gt]'); if (!b) return; S.gtag = S.gtag === b.dataset.gt ? '' : b.dataset.gt; gymPaint(); });
 
+
+
+const thDay = t => new Date(+t + 3 * 36e5).toISOString().slice(0, 10);
+function trustOf(id, revs, gal) {
+  const R = revs.filter(r => r.byId === id), M = gal.filter(x => x.byId === id), days = new Set(M.map(x => thDay(x.t))).size, vid = M.some(x => isVid(x.img)), pic = M.some(x => !isVid(x.img)),
+    live = R.some(r => r.now && M.some(x => thDay(x.t) === thDay(r.t)));
+  return { n: Math.min(4, (live ? 4 : vid ? 3 : pic ? 2 : 1) + (days >= 3 ? 1 : 0)), days: days, vid: vid, pic: pic, live: live };
+}
+const trustWhy = t => [t.live ? '🥊 שיתוף מתוך אימון' : '', t.vid ? '🎥 סרטון מהמקום' : '', t.pic ? '📷 תמונה מהמקום' : '', t.days > 2 ? '📅 שיתוף ב-' + t.days + ' ימים שונים' : ''].filter(Boolean);
+const trustDots = n => '<span class="tdots" role="img" aria-label="' + n + ' מתוך 4">' + [1, 2, 3, 4].map(i => '<i' + (i <= n ? ' class="on"' : '') + '></i>').join('') + '</span>';
+const TRUST_HOW = 'לפי מה ששותף עם כולם מהמקום: תמונה, סרטון, או שיתוף מתוך אימון. שיתוף ב-3 ימים שונים מוסיף נקודה.';
+
+function revList(p, gal) {
+  const ok = r => r.text || r.rate, seen = {}, sc = r => { const v = r.ver || { yes: 0, no: 0 }; return (r.byId === 'עדן' ? 100 : 0) + r.tr.n * 10 + Math.min(3, v.yes) + (r.dur || 1) / 5 - (v.no > v.yes ? 50 : 0); };
+  const L = p.revs.map(r => Object.assign({}, r, { img: '', proof: null, tr: trustOf(r.byId, p.revs, gal) }));
+  L.forEach(r => { if (ok(r)) seen[r.byId] = 1; });
+  return L.filter(ok).sort((a, b) => sc(b) - sc(a) || b.t - a.t).concat(L.filter(r => !ok(r)).sort((a, b) => b.t - a.t).filter(r => !seen[r.byId] && (seen[r.byId] = 1)));
+}
+
 function revHtml(r) {
   const v = r.ver || { yes: 0, no: 0, last: 0, mine: '' }, stale = v.no > v.yes;
   const d = new Date(r.t), when = d.getDate() + '.' + (d.getMonth() + 1) + '.' + String(d.getFullYear()).slice(2);
-  return '<div class="ans"' + (stale ? ' style="opacity:.6"' : '') + '><div class="who">' + av(r.by, false) + esc(first(r.by)) + (r.rate ? ' <span class="stars">' + stars(r.rate) + '</span>' : '') + '<small>' + (r.dur && DUR[r.dur - 1] && r.dur > 1 ? DUR[r.dur - 1] + ' · ' : '') + 'נכתב ב-' + when + '</small></div>' +
+  return '<div class="ans"' + (stale ? ' style="opacity:.6"' : '') + '><div class="who">' + av(r.by, false) + esc(first(r.by)) + (r.rate ? ' <span class="stars">' + stars(r.rate) + '</span>' : '') + (r.tr && r.byId === 'עדן' ? ' <span class="ver">✔ מאומת סקיבה</span>' : '') + '<small>' + (r.dur && DUR[r.dur - 1] && r.dur > 1 ? DUR[r.dur - 1] + ' · ' : '') + (r.tr && !r.text && !r.rate ? 'סימון ביקור מ-' : 'נכתב ב-') + when + '</small></div>' +
     (stale ? '<div class="err" style="font-size:12.5px">⚠️ אנשים סימנו שזה כבר השתנה</div>' : v.yes ? '<small class="mut">✓ אומת ' + (v.yes > 1 ? 'ע״י ' + v.yes + ' ' : '') + ago(v.last) + '</small>' : '') +
     (r.proof && (r.proof.media || r.proof.there) ? '<div class="proof">' + (r.proof.there ? '<span>🥊 היה פה באימון</span>' : '') + (r.proof.media ? '<span>📸 עם ' + (r.img ? (isVid(r.img) ? 'סרטון' : 'תמונה') : 'תמונה או סרטון') + '</span>' : '') + '</div>' : '') +
+    (r.tr && (r.text || r.rate) && r.byId !== 'עדן' ? '<details class="trust"><summary>אמינות ההמלצה ' + trustDots(r.tr.n) + '</summary><small class="mut">' + TRUST_HOW + '</small></details>' : '') +
+    (r.tr && trustWhy(r.tr).length ? '<div class="proof">' + trustWhy(r.tr).map(x => '<span>' + x + '</span>').join('') + '</div>' : '') +
     (r.text ? '<div class="txt">' + esc(r.text) + '</div>' : '') + media(r.img) +
     (r.text ? '<div class="jl" style="justify-content:flex-start;gap:14px"><small class="mut">עדיין נכון?</small><button onclick="verifyRev(this,\'' + esc(r.key) + '\',1)"' + (v.mine === 'כן' ? ' style="color:#1f7a3a"' : '') + '>✓ כן</button><button onclick="verifyRev(this,\'' + esc(r.key) + '\',0)"' + (v.mine === 'לא' ? ' style="color:#DC1E1E"' : '') + '>✗ כבר לא</button></div>' : '') + '</div>';
 }
@@ -1435,20 +1458,18 @@ async function placeOne(id, focus) {
   const o = sheet(head('…') + '<div class="load">טוען…</div>');
   try {
     const p = await api('place', id), wl = p.gal ? null : await apiC('wall', 'all').catch(() => S.wallData); if (!o.isConnected) return;
-    const gal = plGal(p, wl), pub = {};
-    gal.forEach(x => pub[x.img] = 1);
-    p.revs = p.revs.map(r => Object.assign({}, r, { img: '', proof: r.proof && { there: r.proof.there, media: !!pub[r.img] } }));
+    const gal = plGal(p, wl); p.revs = revList(p, gal);
+    const nRev = p.revs.filter(r => r.text || r.rate).length;
     o.querySelector('.sheet').innerHTML = head((p.logo ? '' : KIND_ICON[p.kind] + ' ') + esc(p.name)) + (p.logo ? '<div class="gl" style="display:flex;align-items:center;gap:10px">' + plogo(p).replace('class="plogo"', 'class="plogo" style="width:56px;height:56px;flex-basis:56px"') + '<div class="mut">' + esc(p.kind) + ' · ' + esc(p.area) + '</div></div>' : '') +
       '<div class="mut">' + (p.logo ? '' : esc(p.kind) + ' · ' + esc(p.area)) + (p.about ? (p.logo ? '' : ' · ') + esc(p.about) : '') + '</div>' + placeInfoHtml(p) +
       (p.tags && p.tags.length ? '<div class="mut" style="font-size:12.5px">🏷️ מה יש פה: ' + p.tags.map(esc).join(' · ') + '</div>' : '') +
       (placeFit(p).length ? '<span class="fit" style="align-self:flex-start">✓ מתאים לך: ' + esc(fitTxt(placeFit(p))) + '</span>' : '') +
       (p.skiba ? '<span class="ver" style="align-self:flex-start">✔ מאומת סקיבה</span>' : '') +
       '<button class="btn or" onclick="recommend(\'' + p.id + '\')">✍️ לכתוב המלצה על המקום</button>' + gqBtn(p) + galHtml(p, gal) + placeVids(p) +
-      '<div class="kick">REVIEWS · המלצות (' + p.revs.length + ')</div>' +
+      '<div class="kick">REVIEWS · המלצות (' + nRev + ')</div>' +
       (p.kind === 'שדה תעופה' && p.revs.some(r => airOf(r.text)) ? '<div class="chips" id="al"><button class="s" data-a="">הכל</button>' +
         Array.from(new Set(p.revs.map(r => airOf(r.text)).filter(Boolean))).map(a => '<button data-a="' + esc(a) + '">✈️ ' + esc(a) + '</button>').join('') + '</div>' : '') +
-      '<div id="rv">' + (p.revs.length ? p.revs.map(revHtml).join('')
-        : '<div class="mut">עוד אין המלצות. מי שממליץ ראשון מקבל 40 נקודות.</div>') + '</div>' + placeFactsHtml(p);
+      (p.revs.some(r => r.text) ? '' : '<div class="mut">עוד אין המלצה כתובה. מי שממליץ ראשון מקבל 40 נקודות.</div>') + '<div id="rv">' + p.revs.map(revHtml).join('') + '</div>' + placeFactsHtml(p);
     placeFactsBind(o, p); if (focus === 'facts' && o.querySelector('#pfx')) setTimeout(() => o.querySelector('#pfx').scrollIntoView({ block: 'start' }), 50);
     o.querySelectorAll('#al button').forEach(b => b.onclick = () => { o.querySelectorAll('#al button').forEach(x => x.classList.toggle('s', x === b));
       o.querySelector('#rv').innerHTML = p.revs.filter(r => !b.dataset.a || airOf(r.text) === b.dataset.a).map(revHtml).join(''); loadImgs(o); watchVids(o); });
@@ -1477,25 +1498,29 @@ async function recommend(pid) {
   try { await placesList(); } catch (e) { return fail(e); }
   const st = { dur: 1, rate: 0, img: '' };
   const o = sheet(head('✍️ לכתוב המלצה') + placeSelect(pid) + '<button class="more" style="text-align:right" onclick="newPlace()">לא ברשימה? + מקום חדש</button>' +
-    '<div id="dub"><div class="mut">כמה התאמנת פה? ככל שיותר, ההמלצה שלך שוקלת יותר</div>' +
+    '<div id="dub"><div class="mut">כמה התאמנת פה? זה יופיע ליד ההמלצה</div>' +
     '<div class="seg" id="du">' + DUR.map((d, i) => '<button class="' + (i ? '' : 's') + '" data-d="' + (i + 1) + '">' + d + '</button>').join('') + '</div></div>' +
     '<div id="alb" style="display:none"><div class="mut">על איזו חברת תעופה הטיפ? (לא חובה)</div><div class="chips" id="al">' + AIRLINES.map(a => '<button data-a="' + esc(a) + '">' + esc(a) + '</button>').join('') + '</div></div>' +
     rate5('rt') +
     '<textarea id="tx" placeholder="מה כדאי לדעת? למשל: הכי טוב באימון בוקר, המאמנים מדברים אנגלית, תביאו מים"></textarea>' +
-    '<div class="kick">RELIABILITY · מה מחזק את ההמלצה</div><div class="ladder" id="ld"></div>' +
+    '<div class="kick">RELIABILITY · 🪜 אמינות ההמלצה</div><div class="ladder" id="ld"></div>' +
     '<button class="btn or" id="go">לפרסם המלצה 🏅</button>');
   const ladder = () => { const tx = !!o.querySelector('#tx').value.trim();
-    o.querySelector('#ld').innerHTML = [['✍️ כתבתי המלצה', tx, 'חובה'], ['📷 הוספתי תמונה', !!st.img, '+']]
+    const w = st.w, t = w ? trustOf(myId(), w.revs, w.gal) : { n: 1 }, had = w ? trustWhy(t) : [], n = w ? trustOf(myId(), w.revs, w.gal.concat(st.img ? [{ byId: myId(), img: 'x', t: Date.now() }] : [])).n : 0;
+    o.querySelector('#ld').innerHTML = (had.length || (n && tx) ? '<div class="on">' + (had.length ? 'כבר נספר לך: ' + had.join(' · ') : 'ככה יראו אותה אחרים') + (tx ? trustDots(n) : '') + '</div>' : '') + [['✍️ כתבתי המלצה', tx, 'חובה']].concat(t.pic ? [] : [['📷 הוספתי תמונה', !!st.img, '+']])
       .map(x => '<div class="' + (x[1] ? 'on' : 'off') + '">' + x[0] + ' <span>' + (x[1] ? '✓' : x[2]) + '</span></div>').join('') +
       '<div class="on" style="border-bottom:1px solid #EDE7DA"><button class="more" id="ph">📷 ' + (st.img ? 'להחליף תמונה' : 'להוסיף תמונה') + '</button>' + (st.img ? '<img class="thumb" style="width:44px;height:44px" src="' + st.img + '">' : '') + '</div>';
     o.querySelector('#ph').onclick = () => pickImg(u => { st.img = u; ladder(); }); };
   ladder(); o.querySelector('#tx').oninput = ladder;
 
+  const mine = async () => { const id = o.querySelector('#pl').value; st.w = null; ladder(); if (!id) return;
+    try { const p = await api('place', id), w = p.gal ? null : await apiC('wall', 'all'); if (!o.isConnected || o.querySelector('#pl').value !== id) return; st.w = { revs: p.revs, gal: plGal(p, w) }; ladder(); } catch (e) { console.warn(e); } };
+
   const durVis = () => { const pl = S.placeList.find(x => x.id === o.querySelector('#pl').value); o.querySelector('#dub').style.display = !pl || /מכון|אצטדיון/.test(pl.kind) ? '' : 'none';
     o.querySelector('#alb').style.display = pl && pl.kind === 'שדה תעופה' ? '' : 'none'; };
   o.querySelectorAll('#al button').forEach(b => b.onclick = () => { const on = !b.classList.contains('s'); o.querySelectorAll('#al button').forEach(x => x.classList.toggle('s', on && x === b)); st.air = on ? b.dataset.a : ''; });
   if (S.air) { const ab = o.querySelector('#al button[data-a="' + S.air + '"]'); if (ab) { ab.classList.add('s'); st.air = S.air; } }
-  o.querySelector('#pl').onchange = durVis; durVis();
+  o.querySelector('#pl').onchange = () => { durVis(); mine(); }; durVis(); mine();
   o.querySelectorAll('#du button').forEach(b => b.onclick = () => { st.dur = +b.dataset.d; o.querySelectorAll('#du button').forEach(x => x.classList.toggle('s', x === b)); });
   o.querySelectorAll('#rt button').forEach(b => b.onclick = () => { st.rate = +b.dataset.r; o.querySelectorAll('#rt button').forEach(x => x.classList.toggle('on', +x.dataset.r <= st.rate)); });
   o.querySelector('#go').onclick = async e => {
@@ -1538,7 +1563,7 @@ async function rMe() {
   frame('<div class="card"><div class="crt">' + (p.pic ? avP(p) : '<img src="' + (p.total >= 400 ? IMG.tiger : IMG.gecko) + '">') + '<div><div class="big">' + esc(p.name) + nickH(p) + '</div><div class="mut">' + num(p.total) + ' נקודות בלוח הלוחמים</div>' +
     (p.s.helped ? '<div class="mut">עזרת ל-' + p.s.helped + ' אנשים</div>' : '<div class="mut">תשובה שעוזרת למישהו = 50 נקודות</div>') + '</div></div>' +
     (p.certs.length ? '<div class="cert">' + p.certs.map(c => '<span>🎓 ' + esc(c) + '</span>').join('') + '</div>' : '') +
-    '<button class="more" style="text-align:right" onclick="editProfile()">🙂 ' + (myPhoto(p) || p.nick ? 'לשנות תמונה או כינוי' : 'להוסיף תמונה וכינוי') + ' ›</button></div>' + genderCard() + charCard() +
+    '</div>' + (m.viewAs ? '' : profCard()) + genderCard() + charCard() +
     '<div class="rank"><div><b>#' + (rk.all || '–') + '</b><span>מכולם</span></div><div><b>' + (rk.north ? '#' + rk.north : '–') + '</b><span>בצפון</span></div><div><b>' + (rk.month ? '#' + rk.month : '–') + '</b><span>החודש</span></div></div>' +
     '<button class="more" onclick="go(\'board\')">לוח הלוחמים: מי צבר הכי הרבה נקודות ›</button>' +
     '<div class="stat"><div><b>' + (days || '–') + '</b><span>ימים בתאילנד</span></div><div><b>' + (p.trains || '–') + '</b><span>אימונים</span></div><div><b>' + p.s.places + '</b><span>מקומות</span></div></div>' + medCard(medJ) +
@@ -1550,9 +1575,21 @@ async function rMe() {
   const hb = $('#hid'); if (hb) hb.onchange = async () => { try { await api('setHidden', hb.checked); toast(hb.checked ? '🙈 לא תופיע בלוח' : '✅ חזרת ללוח'); S.me = await api('me'); } catch (e) { fail(e); hb.checked = !hb.checked; } };
 }
 
+
+
+function profCard() {
+  const p = S.me.prof, pr = myPrefs() || {}, tr = pr.train || {}, ph = myPhoto(p), cut = L => L.slice(0, 3).join(' · ') + (L.length > 3 ? ' +' + (L.length - 3) : '');
+  const row = (ic, t, v, why, fn) => '<button class="pfr" onclick="' + fn + '">' + ic + '<span class="t"><b>' + t + '</b><small class="mut">' + jBdi(v || why) + '</small></span><em>' + (v ? 'לשנות' : 'להוסיף') + ' ›</em></button>';
+  const T = ['like', 'gym', 'goal', 'lvl', 'yrs', 'day'].reduce((a, k) => a.concat(tr[k] || []), []).filter(Boolean);
+  return '<div class="card" id="pfc" style="gap:4px"><div class="kick">MY PROFILE · 🙋 הפרופיל שלי</div><div class="mut">לא חובה. ככל שנכיר אותך יותר, נדע איזה מכונים ואיזה אנשים מתאימים לך. מי שאיתך באותה עיר יראה מה אתה אוהב ולמה אתה פתוח.</div>' +
+    row(ph ? '<span class="av"><img class="ph" data-f="' + esc(ph) + '" alt=""></span>' : '<i>📷</i>', 'תמונת פנים וכינוי', ph ? (p.nick || 'יש תמונה') : '', (p.nick ? p.nick + ' · ' : '') + 'סלפי או תמונה מהגלריה. ככה יזהו אותך במכון', 'editProfile()') +
+    row('<i>🥊</i>', 'מה אני אוהב באימון', cut(T), 'פדים, ספארינג, רמה, סוג מכון', "prefsSheet('t')") +
+    row('<i>❤️</i>', 'מה אני אוהב בטיול', cut(pr.likes || []), 'אוכל רחוב, ים, ערבי קרבות', 'prefsSheet()') +
+    row('<i>🤝</i>', 'מה בא לי לעשות עם אחרים', cut(pr.open || []), 'אימון משותף, ארוחה ביחד', "prefsSheet('o')") + '</div>';
+}
 function editProfile() {
   const p = S.me.prof, st = { pic: '' }, ph = myPhoto(p);
-  const o = sheet(head('🙂 התמונה והכינוי שלי') + '<div class="mut">מופיעים בלוח הלוחמים ובפרופיל שלך.</div>' +
+  const o = sheet(head('🙂 התמונה והכינוי שלי') + '<div class="mut">סלפי או תמונה מהגלריה שרואים בה את הפנים. מי שבאפליקציה יראה אותה בלוח הלוחמים ובפרופיל שלך.</div>' +
     '<div style="display:flex;gap:12px;align-items:center"><span class="av" id="pv" style="width:72px;height:72px;font-size:36px">' + (ph ? '<img class="ph" data-f="' + esc(ph) + '" alt="">' : ANIM[hash(p.name) % ANIM.length]) + '</span>' +
     '<button class="btn line" style="width:auto;padding:9px 14px" id="ph">📷 ' + (ph ? 'להחליף תמונה' : 'להעלות תמונה') + '</button></div>' +
     '<input id="nk" maxlength="24" placeholder="כינוי (לא חובה), למשל: הנמר מבת ים" value="' + esc(p.nick || '') + '"><button class="btn or" id="go">לשמור</button>' +
@@ -1560,7 +1597,7 @@ function editProfile() {
   loadImgs(o);
   o.querySelector('#ph').onclick = () => pickImg(u => { const im = new Image(); im.onload = () => {
     const z = Math.min(im.width, im.height), c = document.createElement('canvas'); c.width = c.height = 240;
-    c.getContext('2d').drawImage(im, (im.width - z) / 2, (im.height - z) / 2, z, z, 0, 0, 240, 240);
+    c.getContext('2d').drawImage(im, (im.width - z) / 2, (im.height - z) * .3, z, z, 0, 0, 240, 240);
     st.pic = c.toDataURL('image/jpeg', .8); o.querySelector('#pv').innerHTML = '<img class="ph" src="' + st.pic + '" alt="">'; }; im.src = u; });
   const save = async (b, extra) => { busy(b, 1);
     try { S.me.prof = Object.assign(S.me.prof, await api('setProfile', Object.assign({ nick: o.querySelector('#nk').value }, st.pic ? { pic: st.pic } : {}, extra || {})));
@@ -1586,7 +1623,7 @@ async function rBoard() {
     '<div class="seg">' + [['כולם', 'כולם'], ['צפון', 'צפון'], ['החודש', 'החודש']].map(x => '<button class="' + (S.bscope === x[0] ? 's' : '') + '" onclick="S.bscope=\'' + x[0] + '\';render()">' + x[1] + '</button>').join('') + '</div>' +
     '<div class="card" style="padding:6px 12px">' + (top.length ? top.map(r => row(r, b.me && r.id === b.me.id)).join('') : '<div class="mut" style="padding:12px 0">אין עדיין אף אחד בלוח הזה</div>') + '</div>' +
     (b.me && b.me.rank > 30 ? row(b.me, 1) : '') +
-    '<div class="note">' + (S.me && S.me.prof && S.me.prof.hidden ? '🙈 אתה מוסתר מהלוח: אחרים לא רואים אותך, רק אתה רואה את המקום שלך. ' : '') + 'רואים רק שם ותעודות · אפשר להסתתר במסך "אני" · הכי הרבה נקודות: לעזור לאחרים</div>');
+    '<div class="note">' + (S.me && S.me.prof && S.me.prof.hidden ? '🙈 אתה מוסתר מהלוח: אחרים לא רואים אותך, רק אתה רואה את המקום שלך. ' : '') + 'רואים שם, כינוי, תמונה ותעודות · אפשר להסתתר במסך "אני" · הכי הרבה נקודות: לעזור לאחרים</div>');
 }
 async function fighterOne(id) {
   const o = sheet(head('…') + '<div class="load">טוען…</div>');
@@ -1786,18 +1823,20 @@ async function genderSet(v, b) {
 
 
 const myPhoto = p => p ? (p.photo !== undefined ? p.photo : p.pic) : '';
+
+var CHAR_NEW = 0;
 function charCard() {
-  const m = S.me, p = m && m.prof; if (!p || m.viewAs || m.char === undefined) return '';
+  const m = S.me, p = m && m.prof; if (!p || m.viewAs) return ''; const off = !m.char && !CHAR_NEW; if (off && !(p.show && p.show !== 'תמונה' && myPhoto(p))) return '';
   const c = m.char, ready = c && (c.chibi || c.manga), pend = c && /^(ממתין|בטיפול)$/.test(c.st);
   const cur = p.show || (myPhoto(p) ? 'תמונה' : 'חיה');
   const opts = [['חיה', ANIM[hash(p.name) % ANIM.length] + ' חיה'], ['תמונה', '📷 התמונה שלי']].concat(c && c.chibi ? [['צ׳יבי', '🎨 צ׳יבי']] : [], c && c.manga ? [['מנגה', '🖋️ מנגה']] : []);
-  return '<div class="card" id="chc" style="gap:8px"><div class="kick">AVATAR · 🎨 הדמות שלי</div>' +
+  return '<div class="card" id="chc" style="gap:8px"><div class="kick">AVATAR · ' + (off ? '👀 מה רואים ליד השם שלי' : '🎨 הדמות שלי') + '</div>' +
     (ready ? '<div class="chpics">' + (c.chibi ? '<img data-f="' + esc(c.chibi) + '" alt="הדמות שלי בצ׳יבי">' : '') + (c.manga ? '<img data-f="' + esc(c.manga) + '" alt="הדמות שלי במנגה">' : '') + '</div>' : '') +
     (pend ? '<div class="mut" id="chw">⏳ מכינים לך דמות מהסלפי. לוקח עד יום, והיא תופיע כאן.</div>'
       : c && /^❌/.test(c.st) ? '<div class="mut">😕 לא הצלחנו לצייר מהסלפי הקודם. כדאי סלפי באור יום, הפנים גדולות בתמונה, בלי כובע ומשקפיים.</div>'
-      : !ready ? '<div class="mut">מעלים 1–3 סלפי, והצוות מצייר לך דמות של לוחם: צ׳יבי (מצויר חמוד) ומנגה. הסלפי עצמו נשאר פרטי.</div>' : '') +
+      : !ready && !off ? '<div class="mut">מעלים 1–3 סלפי, והצוות מצייר לך דמות של לוחם: צ׳יבי (מצויר חמוד) ומנגה. הסלפי עצמו נשאר פרטי.</div>' : '') +
     '<div class="lbl">מה אחרים רואים בלוח הלוחמים:</div><div class="chips" id="chs">' + opts.map(o => '<button data-s="' + o[0] + '"' + (o[0] === cur ? ' class="s"' : '') + '>' + o[1] + '</button>').join('') + '</div>' +
-    (pend ? '' : '<button class="btn line" onclick="charSheet()">📷 ' + (c ? 'סלפי חדש לדמות' : 'להעלות סלפי לדמות') + '</button>') + '</div>';
+    (pend || off ? '' : '<button class="btn line" onclick="charSheet()">📷 ' + (c ? 'סלפי חדש לדמות' : 'להעלות סלפי לדמות') + '</button>') + '</div>';
 }
 function charBind() {
   document.querySelectorAll('#chs [data-s]').forEach(b => b.onclick = async () => {
@@ -6410,7 +6449,7 @@ async function viewAs() {
   q.oninput = draw; draw();
   const m = o.querySelector('#me'); if (m) m.onclick = () => setAs('');
 }
-async function setAs(id) { S.as = id; localStorage.setItem('nm_as', id); JS.data = S.wallData = S.placeList = null; dropCache(1); closeSheet(); await boot(); }
+async function setAs(id) { S.as = id; localStorage.setItem('nm_as', id); JS.data = S.wallData = S.placeList = S.prefs = null; S.prefsTried = 0; dropCache(1); closeSheet(); await boot(); }
 
 
 
