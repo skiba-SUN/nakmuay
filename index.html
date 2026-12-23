@@ -426,7 +426,7 @@ function staleBar(on, e) { let b = $('#stale'); if (!on) { if (b) b.remove(); re
   b = document.createElement('button'); b.id = 'stale'; b.className = 'toast'; b.style.cssText = 'bottom:auto;top:10px;border:0;font-family:inherit';
   b.textContent = '📶 מציג מה ששמור בטלפון, לא הצלחתי להתעדכן. לחיצה = לנסות שוב'; b.onclick = () => { b.remove(); render(); }; document.body.appendChild(b); }
 
-const BUILD = '23.12 10:01';
+const BUILD = '23.12 10:24';
 try { if (localStorage.getItem('nm_build') !== BUILD) { Object.keys(localStorage).filter(k => k.indexOf('nmc_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('nm_build', BUILD); } } catch (e) {}
 
 
@@ -6082,11 +6082,14 @@ async function rToday() {
 
   const land = t ? tdTry(() => jHarrCard(d)) || tdTry(() => jLandCard(jAns())) : '', at = land || !d ? '' : tdTry(() => jAfterTrain(d)), q = land || !d ? '' : tdTry(() => jRevCard(d)) || (/id="jat"/.test(at) ? at : '') || tdTry(() => tdStory(d, t, w)) || at, leg = land || q || !d ? '' : tdTry(() => jLegCard(d, t));
   const team = tdTry(askAnsCard) || (d ? tdTry(() => jTeamCard(d)) : ''), gq = (w && w.gq) || {}, wait = (gq.toMe || []).length || (gq.mine || []).some(x => (x.ans || []).some(y => !y.read));
-  frame('<div class="tdh"><div class="mut">יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][n.getDay()] + (city ? ', ' + esc(city) : '') + '</div><h1>' + (tdNear(ev).length ? 'היום שלך מוכן' : 'היום שלך') + '</h1></div>' + team + land + main + tdTry(() => tdKnow(ev)) + (team ? '' : q) +
+  frame('<div class="tdh"><div class="mut">יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][n.getDay()] + (city ? ', ' + esc(city) : '') + '</div><h1>' + (tdNear(ev).length ? 'היום שלך מוכן' : 'היום שלך') + '</h1></div>' + tdMove() + team + land + main + tdTry(() => tdKnow(ev)) + (team ? '' : q) +
     (wait ? '<div class="card"><div class="jl"><b>💬 מחכה לך הודעה בקיר</b><button onclick="go(\'wall\')">לפתוח ›</button></div></div>' : '') +
     tdTry(() => tdNext(ev)) + (team ? '' : leg) + (t ? tdTry(() => tdDone(d)) : '') + tdTry(() => tdWord(d, ev, w)) + tdTry(() => tdTown(w)));
   if (late) again(wp); if (jGeoOn()) setTimeout(jGeoTick, 400); if (t && typeof medCheck === 'function') medCheck(d);
 }
+
+function tdMove() { return REMOTE || !(S.me && S.me.admin) || S.as || !TOK ? '' : '<div class="card" id="tdmv"><b>🏠 הכתובת הקבועה מוכנה</b><div class="mut">פותחים, לוחצים על שיתוף ובוחרים "הוספה למסך הבית". אחר כך אפשר למחוק את האייקון הישן.</div>' +
+  '<a class="btn or" style="text-decoration:none;color:#15140F;display:block;text-align:center" target="_blank" rel="noopener noreferrer" href="https://skiba-sun.github.io/nakmuay/?u=' + encodeURIComponent(TOK) + '">לפתוח את הכתובת הקבועה</a></div>'; }
 
 
 let DS_UP = 0;
