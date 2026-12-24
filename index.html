@@ -428,7 +428,7 @@ function staleBar(on, e) { let b = $('#stale'); if (!on) { if (b) b.remove(); re
   b = document.createElement('button'); b.id = 'stale'; b.className = 'toast'; b.style.cssText = 'bottom:auto;top:10px;border:0;font-family:inherit';
   b.textContent = '📶 מציג מה ששמור בטלפון, לא הצלחתי להתעדכן. לחיצה = לנסות שוב'; b.onclick = () => { b.remove(); render(); }; document.body.appendChild(b); }
 
-const BUILD = '24.12 05:29';
+const BUILD = '24.12 06:33';
 try { if (localStorage.getItem('nm_build') !== BUILD) { Object.keys(localStorage).filter(k => k.indexOf('nmc_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('nm_build', BUILD); } } catch (e) {}
 
 
@@ -5178,6 +5178,10 @@ const J_WAYS = [
   [/watchara/i, { q: 'Watchara Muay Thai Gym Sukhumvit Soi 1 Bangkok', src: 'המסלול והמרחק לפי מפת OpenStreetMap, נבדק ב-23.12.2026. הכניסה לבניין לפי מדריכי טיולים.', R: [
     { m: '🚆 רכבת + הליכה קצרה', tag: 'הכי צפוי', time: '3–4 דק׳ הליכה מהתחנה', cost: 'כרטיס רכבת, לפי המרחק', mode: 'transit', when: 'תמיד.',
       steps: ['🚆 יורדים בתחנה הזו|' + J_GREEN + '|Phloen Chit', '🚪 יוצאים ביציאה 3|וממשיכים ישר בערך 120 מטר.|Exit 3', '🚶 שמאלה לרחוב הזה|בערך 110 מטר פנימה.|Sukhumvit 1', '🏢 עולים לקומה 2|המכון מעל מסעדה עם גג כתום. הכניסה לא בולטת.|Watchara Muay Thai'] }] }],
+  [/superbon.*academy/i, { q: 'Sterling Sport and Wellness, 109 Sukhumvit 24, Bangkok', warn: '⚠️ יש שני מכונים בשם Superbon. זה Superbon Muay Thai Academy, במתחם הספורט Sterling. לא Superbon Training Camp.', src: 'הכתובת מאתר המתחם. המסלול והמרחק לפי מפת OpenStreetMap, נבדק ב-24.12.2026. הקומה לפי מדריך מכונים.', R: [
+    { m: '🚆 רכבת + הליכה', tag: 'צפוי', time: 'בערך 12 דק׳ הליכה מהתחנה', cost: 'כרטיס רכבת, לפי המרחק', mode: 'transit', when: 'בשעות פקקים, וכשלא חם מדי. 900 מטר ברגל.',
+      steps: ['🚆 יורדים בתחנה הזו|' + J_GREEN + '|Phrom Phong', '🚪 יוצאים ביציאה 2|לצד של הקניון Emporium, והולכים בערך 75 מטר לאורך Sukhumvit.|Exit 2', '🚶 ימינה לרחוב הזה|בערך 670 מטר ישר.|Sukhumvit 24', '🚶 שמאלה לרחוב קטן|בערך 165 מטר עד המתחם. לפתוח את המפה כאן, כדי לא לפספס את הפנייה.|Sterling', '🥊 עולים לקומה 2|במתחם יש גם מגרשי פאדל. לא רואים את המכון? שואלים בקבלה.|Superbon Muay Thai Academy'] },
+    jCarWay('Sterling Sport and Wellness', 'לפי הפקקים', J_APP_PRICE, { see: 'הנקודה ברחוב Sukhumvit 24.', after: ['🥊 נכנסים למתחם ועולים לקומה 2|במתחם יש גם מגרשי פאדל. לא רואים את המכון? שואלים בקבלה.|Superbon Muay Thai Academy'] })] }],
   [/kru\s?dam/i, { q: 'Krudam Gym Sukhumvit 36 Bangkok', warn: '⚠️ המסלול ברגל לפי אתרי הזמנות, ולא נבדק מול מפה. ללכת עם המפה פתוחה.', src: 'הכתובת לפי מדריך Time Out.', R: [
     { m: '🚆 רכבת + הליכה', tag: 'צפוי', time: 'בערך 10 דק׳ הליכה מהתחנה', cost: 'כרטיס רכבת, לפי המרחק', mode: 'transit', when: 'כשלא חם מדי.',
       steps: ['🚆 יורדים בתחנה הזו|' + J_GREEN + '|Thong Lo', '🚪 יוצאים ביציאה 2|וממשיכים ישר עד הרחוב Sukhumvit 36. לפתוח את המפה.|Exit 2', '🚶 שמאלה לרחוב הזה|בערך 700 מטר ישר.|Sukhumvit 36', '🥊 מחפשים את המכון|מספר 67. לפי אתרי ההזמנות השלט בצד שמאל.|Krudam Gym'] },
@@ -5856,7 +5860,9 @@ function jcDays(T, td) { const out = [], put = (i, len, d, pre, w) => { if (out.
 const J_GYMHE = [[/ס[י]?נבי|sinbi/, /sinbi(?!.*stadium)/i], [/לאנה|lanna/, /^lanna/i], [/סנטאי|santai/, /santai/i], [/יוק+אוו?|yokk?ao/, /yokkao/i], [/ו?ואצ'?א?רה|watchara/, /watchara/i], [/קרו ?דאם|kru ?dam/, /kru ?dam/i], [/פייט לאב|fight lab/, /fight lab/i],
   [/סופר ?בו?ן|סופרבול|superbon/, /superbon/i], [/סמר[תט]|samart/, /samart/i], [/(?<![a-z])rsm(?![a-z])/, /\brsm\b/i], [/ג'?יי? ?בייס|j-? ?base/, /j-base/i], [/(?<![a-z])f\.?a\.? group|אף איי/, /^f\.?a\.? group/i]];
 const J_GENERIC = /^(?:muay|thai|gym|camp|training|center|centre|academy|boxing|fight|fighter|bangkok|phuket|chiang|samui|team|club|group|stadium|מואי|תאי|מכון|איגרוף|תאילנדי|מחנה)$/i;
-function jcGyms(T, places) { const G = (places || []).filter(p => p.kind === 'מכון'), out = [], put = (p, i, n) => { if (p && !out.some(x => x.p.id === p.id)) out.push({ p: p, i: i, old: /(?:במקום|ולא|לא)\s*(?:ל|ב)?-?$/.test(T.slice(Math.max(0, i - 8), i)) || /במקום\s*$/.test(T.slice(Math.max(0, i - 8), i)) }); };
+
+const jcSuper = (T, G) => { const L = G.filter(p => /superbon/i.test(p.name)), ac = L.find(p => /academy/i.test(p.name)), camp = /(?:סופר ?בו?ן|סופרבול|superbon)\S*\s+(?:ה?טריינינג|ה?קמפ|מחנה|training|camp)/i.test(T); return L.length < 2 || !ac ? G : G.filter(p => L.indexOf(p) < 0 || (camp ? p !== ac : p === ac)); };
+function jcGyms(T, places) { const G = jcSuper(T, (places || []).filter(p => p.kind === 'מכון')), out = [], put = (p, i, n) => { if (p && !out.some(x => x.p.id === p.id)) out.push({ p: p, i: i, old: /(?:במקום|ולא|לא)\s*(?:ל|ב)?-?$/.test(T.slice(Math.max(0, i - 8), i)) || /במקום\s*$/.test(T.slice(Math.max(0, i - 8), i)) }); };
   J_GYMHE.forEach(g => { const m = T.match(g[0]); if (m) put(G.find(p => g[1].test(p.name)), m.index); });
   G.forEach(p => String(p.name).toLowerCase().split(/[\s()·.,-]+/).filter(w => w.length > 3 && !J_GENERIC.test(w)).some(w => { const i = T.search(new RegExp('(?<![a-zא-ת])[בלמה]?-?' + w.replace(/[^a-z0-9א-ת]/g, '.') + '(?![a-zא-ת])')); if (i >= 0) put(p, i); return i >= 0; }));
   return out.sort((a, b) => a.i - b.i); }
