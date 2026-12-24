@@ -50,7 +50,7 @@ input[type=date]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:n
 
 .tdh{padding:2px 4px 0}.tdh h1{font-family:Karantina,sans-serif;font-size:44px;line-height:.95;margin:0;font-weight:700}
 .tdb{background:#15140F;color:#fff;border-color:#15140F;gap:8px;line-height:1.5}.tdb .kick{color:#B8B0A0}.tdb .big{font-size:34px;line-height:1.02}.tdb .btn{margin:4px 0 0;text-align:center;text-decoration:none;color:#15140F}.tdc{font-weight:800;color:#FFB547}
-.tdl{display:flex;gap:18px;flex-wrap:wrap}.tdl button{border:0;background:none;padding:0;min-height:44px;font-family:inherit;font-weight:800;font-size:14px;color:#1F6AA8;text-decoration:underline;text-underline-offset:3px}.tdb .tdl button{color:#fff}
+.tdl{display:flex;gap:18px;flex-wrap:wrap}.tdl a{display:inline-flex;align-items:center;min-height:44px;font-weight:800;font-size:14px;color:#1F6AA8}.tdl button{border:0;background:none;padding:0;min-height:44px;font-family:inherit;font-weight:800;font-size:14px;color:#1F6AA8;text-decoration:underline;text-underline-offset:3px}.tdb .tdl button{color:#fff}
 .tdr{display:flex;gap:12px;border-top:1px solid #EDE7DA;padding:9px 0 2px}.tdr b{min-width:48px}.tdi{line-height:1.5;border-top:1px solid #EDE7DA;padding-top:8px}
 .now{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px}.now div{display:flex;flex-direction:column;align-items:center;font-size:11.5px;font-weight:700;min-width:56px;text-align:center}
 .now small{color:#666052;font-weight:600;font-size:10.5px}
@@ -428,7 +428,7 @@ function staleBar(on, e) { let b = $('#stale'); if (!on) { if (b) b.remove(); re
   b = document.createElement('button'); b.id = 'stale'; b.className = 'toast'; b.style.cssText = 'bottom:auto;top:10px;border:0;font-family:inherit';
   b.textContent = '📶 מציג מה ששמור בטלפון, לא הצלחתי להתעדכן. לחיצה = לנסות שוב'; b.onclick = () => { b.remove(); render(); }; document.body.appendChild(b); }
 
-const BUILD = '23.12 20:22';
+const BUILD = '24.12 05:29';
 try { if (localStorage.getItem('nm_build') !== BUILD) { Object.keys(localStorage).filter(k => k.indexOf('nmc_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('nm_build', BUILD); } } catch (e) {}
 
 
@@ -4722,8 +4722,9 @@ function jFlights() {
   [['flight_when', 'to'], ['back_when', 'from']].forEach(([k, dir]) => {
     if (!a[k] || a[k] === 'דילגתי') return; const [w, other] = String(a[k]).split('|'), bk = code(dir === 'to' ? a.flight_dest : a.back_airport);
     const from = dir === 'to' ? other : bk, to = dir === 'to' ? bk : other, hasT = /T\d/.test(w);
-    out.push({ t: new Date(hasT ? w : w + 'T12:00').getTime(), hasT: hasT, from: from, to: to, dir: dir, intl: !(J_TH_AP[from] && (!to || J_TH_AP[to])) });
+    out.push({ t: new Date(hasT ? w : w + 'T12:00').getTime(), w: w, hasT: hasT, from: from, to: to, dir: dir, intl: !(J_TH_AP[from] && (!to || J_TH_AP[to])) });
   });
+  out.forEach(f => { const e = flAdj(f); f.t += e.dt; f.off = e.off; f.late = e.dt > 0; });
   return out.sort((x, y) => x.t - y.t);
 }
 
@@ -4736,7 +4737,7 @@ function jAutoPhase() {
 
   const pl = jPlaceOf(jPos()), nf = pl && pl.ap && fs.find(f => Math.abs(now - f.t) < 8 * 36e5);
   if (nf) return now < nf.t ? 'בשדה' : 'נחיתה והגעה';
-  const at = fs.find(f => f.hasT && now >= f.t - 3.5 * 36e5 && now <= f.t + 30 * 6e4); if (at) return 'בשדה';
+  const at = fs.find(f => f.hasT && !f.off && (now >= f.t - 3.5 * 36e5 || f.late) && now <= f.t + 30 * 6e4); if (at) return 'בשדה';
   const land = fs.find(f => f.dir === 'to' && now > f.t && now <= f.t + 4 * 36e5); if (land) return 'נחיתה והגעה';
 
   const legOn = f => !f.intl && Object.keys(jLegs()).some(k => !jLegs()[k].home && k.indexOf('f' + jDate(f.t)) === 0);
@@ -4761,6 +4762,8 @@ function jNextCard(d, t, packLeft) {
   if (f) {
     const days = Math.round((new Date(jDate(f.t)) - new Date(jDate(now))) / 864e5), when = days === 0 ? 'היום' : days === 1 ? 'מחר' : 'ב-' + new Date(f.t).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' });
     const apn = J_AP_NAME[f.from] ? ' מ' + J_AP_NAME[f.from] : '';
+
+    if (f.off || f.late) return '<div class="card" style="border-color:#C0392B;border-width:2px"><div class="kick">FLIGHT · ✈️ הטיסה</div><div class="big">' + (f.off ? '⚠️ הטיסה מסומנת כמבוטלת' : '⏳ הטיסה מתעכבת, השעה כרגע: ' + hm(f.t)) + '</div><div class="mut">' + (f.off ? 'לפני שיוצאים לשדה, לדבר עם חברת התעופה.' : 'השעה יכולה להשתנות שוב. לעקוב אחרי המסכים בשדה.') + '</div><button class="btn line" onclick="go(\'today\')">לפרטים</button></div>';
     if (days > 1) return '<div class="card" style="border-color:#4AAAE1"><b>✈️ הטיסה שלך ' + when + (f.hasT ? ' ב-' + hm(f.t) : '') + apn + '</b><div class="mut" style="font-size:12.5px">יום לפני אזכיר מתי לצאת לשדה.</div></div>';
     const arrive = f.t - (f.intl ? 3 : 2) * 36e5, leave = arrive - 36e5;
 
@@ -6296,6 +6299,83 @@ function tdEvents(d) {
 function tdBlack(kick, big, lines, btn, cd, cdt) {
   return '<div class="card tdb" id="wnow"><div class="kick">' + kick + '</div><div class="big">' + big + '</div>' + (cd ? '<div class="tdc">⏱️ <span data-cd="' + cd + '"></span>' + (cdt ? ' ' + cdt : '') + '</div>' : '') +
     lines.filter(Boolean).map(l => '<div>' + l + '</div>').join('') + (btn || '') + '</div>'; }
+
+
+
+const FL_API = 'https://data.gov.il/api/3/action/', FL_RES = 'e83f763b-b7d7-479e-b172-ae981ddc6de5', FL_CODE = { 'אל על': 'LY', 'ישראייר': '6H', 'ארקיע': 'IZ', 'Thai Airways': 'TG' };
+const FL_SITE = { 'AirAsia': 'https://www.airasia.com/flightstatus/', 'Thai Airways': 'https://www.thaiairways.com/en-th/flight-status/', 'Thai Lion Air': 'https://www.lionairthai.com/en/', 'Nok Air': 'https://www.nokair.com/', 'Bangkok Airways': 'https://www.bangkokair.com/', 'Thai VietJet': 'https://th.vietjetair.com/',
+  'אל על': 'https://www.elal.com/', 'ישראייר': 'https://www.israir.co.il/', 'ארקיע': 'https://www.arkia.co.il/' };
+const flMs = s => Date.parse(String(s).slice(0, 16) + ':00Z');
+
+const flIL = s => { const g = flMs(s); return g - (Date.parse(new Date(g).toLocaleString('sv-SE', { timeZone: 'Asia/Jerusalem' }).replace(' ', 'T') + 'Z') - g); };
+const flKey = f => f.dir + '|' + f.w + '|' + (f.from || '') + '|' + (f.to || '');
+const flDep = f => f.from === 'TLV';
+
+function flNums() { const out = []; ((JS.data || {}).items || []).forEach(i => { if (i.kind !== 'כרטיס' && !(i.kind === 'הוצאה' && i.cat === 'טיסות')) return;
+  (String(i.text || '').match(/\b(FD|SL|DD|VZ|TG|PG|LY|6H|IZ|WE|XJ)\s?\d{2,4}\b/g) || []).forEach(x => out.push([x.slice(0, 2), String(+x.slice(2).trim())])); }); return out; }
+const flName = r => r.CHOPER + (/^\d+$/.test(r.CHFLTN) ? String(+r.CHFLTN) : r.CHFLTN);
+
+function flCands(f, recs) {
+  const dep = flDep(f), other = dep ? f.to : f.from, nums = flNums(), hit = r => nums.some(n => n[0] === r.CHOPER && n[1] === String(+r.CHFLTN));
+  const near = r => dep ? Math.abs(flMs(r.CHSTOL) - flMs(f.hasT ? f.w : f.w + 'T12:00')) <= (f.hasT ? 6 : 13) * 36e5
+    : (x => f.hasT ? x >= 9.5 && x <= 14 : x >= -3 && x <= 27)((flIL(r.CHSTOL) - (flMs(f.hasT ? f.w : f.w + 'T12:00') - 7 * 36e5)) / 36e5);
+  const L = recs.filter(r => r.CHAORD === (dep ? 'D' : 'A') && near(r)), byN = L.filter(hit), exact = r => dep && f.hasT && flMs(r.CHSTOL) === flMs(f.w);
+  const G = {}; L.filter(r => r.CHLOC1 === other).forEach(r => { const k = r.CHSTOL + r.CHPTOL + r.CHTERM; if (!G[k] || (/^(LY|IZ|6H)$/.test(r.CHOPER) && !/^(LY|IZ|6H)$/.test(G[k].CHOPER))) G[k] = r; });
+  const all = Object.values(G).sort((a, b) => a.CHSTOL < b.CHSTOL ? -1 : 1);
+
+  if (byN.length === 1) { const h = byN[0], alt = all.filter(r => r.CHSTOL !== h.CHSTOL && exact(r)); return !dep || !f.hasT || exact(h) || (h.CHLOC1 === other && !alt.length && !/CANCEL/.test(h.CHRMINE) && Math.abs(flMs(h.CHSTOL) - flMs(f.w)) <= 3 * 36e5) ? { one: h, num: 1 } : { ask: [h].concat(alt).slice(0, 4) }; }
+  const code = FL_CODE[jAns().flight_airline];
+
+  const mine = code ? all.filter(r => L.some(x => x.CHOPER === code && x.CHSTOL === r.CHSTOL && x.CHLOC1 === r.CHLOC1)) : [];
+  if (mine.length === 1 && f.hasT && (!dep || flMs(mine[0].CHSTOL) === flMs(f.w))) return { one: mine[0] };
+  return { ask: (mine.length ? mine : all).slice(0, 4) }; }
+let FL_MEM = null; const FL_TRY = {};
+const flStore = () => FL_MEM || (FL_MEM = mkJSON('nm_flst') || {});
+const flSave = (k, v) => { const all = Object.assign({}, flStore()); delete all[k]; all[k] = v; Object.keys(all).slice(0, -3).forEach(x => delete all[x]); FL_MEM = all; mkSet('nm_flst', JSON.stringify(all)); };
+function flPick(f) { const c = flStore()[flKey(f)]; if (!c || !(c.recs || []).length) return null; const p = c.pick;
+  if (p === 'no') return null; if (p) { const r = c.recs.find(x => flName(x) === p.n && x.CHSTOL.slice(0, 10) === p.d); return r ? { r: r, sure: 1, mod: c.mod } : null; }
+  const m = flCands(f, c.recs); return m.one ? { r: m.one, sure: m.num, mod: c.mod } : m.ask.length ? { ask: m.ask, mod: c.mod } : null; }
+
+const FL_MIN = 15 * 6e4;
+function flAdj(f) { if (f.from !== 'TLV' && f.to !== 'TLV') return { dt: 0 }; const m = flPick(f); if (!m || !m.r) return { dt: 0 }; if (/CANCEL/.test(m.r.CHRMINE)) return { dt: 0, off: 1 };
+  const x = f.hasT && flDep(f) ? flMs(m.r.CHPTOL) - flMs(f.w) : 0; return { dt: x <= -FL_MIN || (x >= FL_MIN && Date.now() >= f.t) ? x : 0 }; }
+const flNow = () => { const now = Date.now(); return jFlights().find(f => (f.from === 'TLV' || f.to === 'TLV') && f.t < now + 72 * 36e5 && f.t > now - (flDep(f) ? 14 : 30) * 36e5); };
+let FL_BUSY = 0;
+async function flLoad() {
+  const f = flNow(); if (!f || FL_BUSY) return; const k = flKey(f), old = flStore()[k] || {}; if (Date.now() - (old.at || 0) < 5 * 6e4 || Date.now() - (FL_TRY[k] || 0) < 6e4) return; FL_BUSY = 1; FL_TRY[k] = Date.now();
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 12000), get = u => fetch(FL_API + u, { signal: ac.signal }).then(r => { if (!r.ok) throw new Error('flights ' + r.status); return r.json(); });
+  const q = x => get('datastore_search?resource_id=' + FL_RES + '&limit=200&filters=' + encodeURIComponent(JSON.stringify(Object.assign({ CHAORD: flDep(f) ? 'D' : 'A' }, x)))).then(r => r.result.records);
+  try {
+    const nums = flNums(), other = flDep(f) ? f.to : f.from, jobs = [get('resource_show?id=' + FL_RES).then(r => Date.parse(String(r.result.last_modified).slice(0, 19) + 'Z') || 0).catch(() => 0)];
+    if (nums.length) jobs.push(q({ CHOPER: [...new Set(nums.map(n => n[0]))], CHFLTN: [...new Set(nums.flatMap(n => [n[1], n[1].padStart(3, '0'), n[1].padStart(4, '0')]))] })); if (other) jobs.push(q({ CHLOC1: other }));
+    const [mod, ...rs] = await Promise.all(jobs), seen = {}, recs = rs.flat().filter(r => { const id = flName(r) + r.CHSTOL; if (seen[id] || Math.abs(flIL(r.CHSTOL) - f.t) > 40 * 36e5) return 0; return seen[id] = 1; })
+      .map(r => { const o = {}; ['CHOPER', 'CHFLTN', 'CHSTOL', 'CHPTOL', 'CHAORD', 'CHLOC1', 'CHTERM', 'CHCINT', 'CHCKZN', 'CHRMINE'].forEach(c => { o[c] = r[c]; }); return o; });
+
+    const cur = flStore()[k] || {}, was = (flPick(f) || {}).r, keep = (cur.recs || []).length && (!recs.length || (was && !recs.some(r => flName(r) === flName(was) && r.CHSTOL.slice(0, 10) === was.CHSTOL.slice(0, 10))));
+    const v = { at: Date.now(), mod: keep ? cur.mod : mod, recs: keep ? cur.recs : recs, pick: cur.pick }, ch = JSON.stringify([cur.recs, cur.mod]) !== JSON.stringify([v.recs, v.mod]);
+    flSave(k, v); if (ch && S.tab === 'today') { if ($('#ov') || tpTyping()) S.dirty = 1; else quietRender(); }
+  } catch (e) { console.warn('flights', e); } finally { clearTimeout(tm); FL_BUSY = 0; }
+}
+function flChoose(n, d) { const f = flNow(); if (!f) return; const k = flKey(f), c = flStore()[k]; if (!c) return; flSave(k, Object.assign({}, c, { pick: n ? { n: n, d: d } : 'no' })); quietRender(); }
+
+function tdFlight() {
+  const now = Date.now(), f = flNow(), notMe = '<button onclick="flChoose()">זו לא הטיסה שלי</button>', site = (n, x) => FL_SITE[n] || x ? '<div class="tdl">' + (FL_SITE[n] ? '<a target="_blank" rel="noopener" href="' + FL_SITE[n] + '"><span>לאתר ' + jBdi(n) + ' ›</span></a>' : '') + (x ? notMe : '') + '</div>' : '';
+  const box = (kick, big, L, end, red) => '<div class="card" id="tdf" style="border-color:' + (red ? '#C0392B' : '#4AAAE1') + (red ? ';border-width:2px' : '') + '"><div class="kick">' + kick + '</div><b style="font-size:18px">' + big + '</b>' + L.filter(Boolean).map(x => '<div class="mut">' + x + '</div>').join('') + (end || '') + '</div>';
+  if (!f) {
+    const g = jFlights().find(x => x.hasT && x.t > now && x.t < now + 24 * 36e5), al = jAns().flight_airline; if (!g || !FL_SITE[al] || /^(אל על|ישראייר|ארקיע)$/.test(al)) return null;
+    return { h: box('FLIGHT · ✈️ הטיסה' + (J_AP_CITY[g.to] ? ' ל' + esc(J_AP_CITY[g.to]) : ''), 'לבדוק שהטיסה בזמן', ['על הטיסה הזאת אין לי עדכונים. לפני שיוצאים לשדה, כדאי לבדוק באתר החברה.'], site(al)) }; }
+  const m = flPick(f); if (!m) return null; const dep = flDep(f), kick = 'FLIGHT · ✈️ ' + (dep ? 'הטיסה מנתב״ג' : 'הטיסה לתל אביב'), hm = x => jBdi(String(x).slice(11, 16)), mod = m.mod ? 'לפי נתב״ג, עודכן ' + (now - m.mod > 20 * 36e5 ? 'ב-' + dmy(jDate(m.mod)) + ' ' : '') + 'ב-' + jBdi(tdHm(m.mod)) + '.' : 'לפי נתב״ג.';
+  if (m.ask) return { h: box(kick, 'איזו מהן הטיסה שלך?', ['בוחרים פעם אחת, ומכאן אגיד לך אם יש עיכוב או שינוי.'], '<div class="chips">' + m.ask.map(r => '<button data-fl="' + esc(flName(r)) + '" onclick="flChoose(\'' + esc(flName(r)) + '\',\'' + esc(r.CHSTOL.slice(0, 10)) + '\')">' + jBdi(flName(r)) + ' · ' + (dep ? 'ממריאה ' : 'נוחתת ') + dmy(r.CHSTOL.slice(0, 10)) + ' ב-' + hm(r.CHSTOL) + '</button>').join('') + '<button onclick="flChoose()">אף אחת מהן</button></div>') };
+  const r = m.r, st = r.CHRMINE || '', al = Object.keys(FL_CODE).find(k => FL_CODE[k] === r.CHOPER) || jAns().flight_airline, end = flIL(r.CHPTOL), nm = jBdi(flName(r));
+  if (now > end + 2 * 36e5) return null;
+  const base = dep && m.sure && f.hasT ? f.w : r.CHSTOL, df = flMs(r.CHPTOL) - flMs(base), late = df >= FL_MIN, pre = !dep && df <= -FL_MIN && now < f.t, early = (dep && df <= -FL_MIN) || pre, soon = !dep && df <= -FL_MIN && !pre, dd = String(r.CHPTOL).slice(0, 10) !== String(base).slice(0, 10) ? ' (' + dmy(String(r.CHPTOL).slice(0, 10)) + ')' : '', chg = hm(r.CHPTOL) + dd + ' במקום ' + hm(base), il = dep ? '' : 'השעות לפי שעון ישראל.', what = dep ? 'הטיסה' : 'הנחיתה';
+  if (/CANCEL/.test(st)) return { top: 1, h: box(kick, '⚠️ טיסה ' + nm + ' מסומנת כמבוטלת', ['לפני שיוצאים לשדה, לדבר עם חברת התעופה.', mod], site(al, 1), 1) };
+  if (/DEPARTED|LANDED/.test(st)) return { h: box(kick, nm + (dep ? ' המריאה ב-' : ' נחתה ב-') + hm(r.CHPTOL), [dep ? '' : 'שעון ישראל.', mod]) };
+  const desk = dep ? [r.CHTERM && 'טרמינל ' + jBdi(r.CHTERM), r.CHCINT && 'צ׳ק-אין בדלפקים ' + jBdi(r.CHCINT) + (r.CHCKZN ? ', אזור ' + jBdi(r.CHCKZN) : '')].filter(Boolean).join(' · ') : '';
+  const tip = late ? (dep ? (now < flMs(base) - flMs(r.CHPTOL) + end ? 'להגיע לשדה לפי השעה המקורית. עיכוב יכול להתקצר.' : '') : now > f.t ? '' : 'כנראה גם ההמראה תתעכב. להגיע לשדה לפי השעה שבכרטיס, ולבדוק באתר החברה.') : pre ? 'ייתכן שגם ההמראה הוקדמה. לבדוק עכשיו באתר החברה, לפני שמתכננים מתי לצאת לשדה.' : early ? 'השעות במסך הזה כבר מחושבות לפי השעה החדשה. כדאי לוודא גם באתר החברה.' : '';
+  return { top: late || early, h: box(kick, late ? '⏳ ' + what + ' מתעכבת: ' + chg : early ? '⚠️ ' + what + ' הוקדמה: ' + chg : soon ? '✓ הנחיתה מוקדמת: ' + chg : /ON TIME|FINAL|LANDING/.test(st) && !/NOT FINAL/.test(st) ? '✓ ' + nm + ' בזמן: ' + hm(r.CHPTOL) : nm + ': אין שינוי בינתיים, ' + (dep ? 'ממריאה' : 'נוחתת') + ' ב-' + hm(r.CHPTOL),
+    [((late || early || soon ? 'טיסה ' + nm + '. ' : '') + il).trim(), desk, tip, mod + (dep ? ' מספר השער מופיע במסכים בשדה.' : '')], late || early ? site(al, 1) : '', early || late) };
+}
 const tdA = (href, txt) => '<a class="btn or" target="_blank" rel="noopener" href="' + esc(href) + '">' + txt + '</a>';
 function tdPrice(pl) { const s = String(pl && pl.prices || ''), m = s.match(/(?:אימון בודד|כניסה בודדת|אימון ביום)[^฿.]{0,25}฿(\d+(?:,\d{3})*)/) || s.match(/฿(\d+(?:,\d{3})*) לאימון/); return m ? '฿' + m[1] : ''; }
 const tdNear = ev => { const lim = jDayAdd(jDate(Date.now() - 4 * 36e5), 1); return ev.filter(e => jDate(e.at - 4 * 36e5) <= lim); };
@@ -6309,11 +6389,12 @@ function tdMain(d, t, ev) {
     return tdBlack('NEXT · ' + (day === 'היום' ? 'הדבר הבא' : 'האימון הבא · ' + day), late ? 'הזמן לצאת לאימון' : lv ? 'לצאת לאימון ב-' + jBdi(lv) : 'אימון ' + day + ' ב-' + jBdi(p.time),
       [jBdi(p.gym) + (lv || late ? ', האימון ב-' + jBdi(p.time) + '. ' + p.min + ' דקות דרך ועוד רבע שעה להתארגן.' : ''), 'להביא: תחבושות, מים, מגבת ומזומן.' + (price ? ' אימון בודד: ' + jBdi(price) + '.' : ''), g ? '🎯 רצית לעבוד על: ' + esc(g.text) : ''],
       jWayBtn(p.gym, p.place), lv && !late ? e.act : p.at, lv && !late ? 'יוצאים' : 'מתחילים'); }
-  if (e) { const f = e.f, from = tdAp(f.from), arr = f.t - (f.intl ? 3 : 2) * 36e5, there = (jPlaceOf(jPos()) || {}).ap, at = (there && (!f.from || there === f.from)) || now >= arr, day = tdDay(f.t);
+  if (e && e.f.off) return tdBlack('FLIGHT · ✈️ הטיסה', 'לא לצאת לשדה עדיין', ['הטיסה מסומנת כמבוטלת. קודם מדברים עם חברת התעופה, ואם יש טיסה חדשה מעדכנים אותי כאן למטה.'], '');
+  if (e) { const f = e.f, from = tdAp(f.from), arr = f.t - (f.intl ? 3 : 2) * 36e5, there = (jPlaceOf(jPos()) || {}).ap, at = (there && (!f.from || there === f.from)) || now >= arr || f.late, day = tdDay(f.t);
     return tdBlack('NEXT · ✈️ הטיסה' + (J_AP_CITY[f.to] ? ' ל' + esc(J_AP_CITY[f.to]) : '') + (day === 'היום' ? '' : ' · ' + day), at ? 'הטיסה ב-' + jBdi(tdHm(f.t)) : now >= e.act ? 'הזמן לצאת לשדה' : 'לצאת לשדה ב-' + jBdi(tdHm(e.act)),
       [at ? (from ? 'משדה ' + esc(from) + '. ' : '') + 'השער נסגר בדרך כלל 20 דקות לפני ההמראה.' : 'להיות ב' + (from ? esc(from) : 'שדה') + ' עד ' + jBdi(tdHm(arr)) + '. ההמראה ב-' + jBdi(tdHm(f.t)) + '.'],
       at || !J_AP_MAP[f.from] ? '' : tdA(jDirTo(J_AP_MAP[f.from], 1), '🗺️ לפתוח את הדרך לשדה'), at || now >= e.act ? f.t : e.act, at || now >= e.act ? 'ממריאים' : 'יוצאים'); }
-  const air = jFlights().find(f => f.hasT && now >= f.t && now < jLandEta(f) + 30 * 6e4 && !jLandProof(f));
+  const air = jFlights().find(f => f.hasT && !f.off && now >= f.t && now < jLandEta(f) + 30 * 6e4 && !jLandProof(f));
   if (air) return tdBlack('IN THE AIR · ✈️ בדרך', 'טיסה נעימה', ['ההמראה ב-' + jBdi(tdHm(air.t)) + '. אחרי הנחיתה אשאל כאן אם הגעת.'], '');
   if (t.to && td > t.to) { const n = d.items.filter(i => i.kind === 'אימון').length;
     return tdBlack('HOME · 🏠 אחרי הטיול', 'הטיול נגמר', [n > 1 ? n + ' אימונים נשמרו ביומן שלך.' : 'כל מה שנרשם שמור ביומן שלך.'], '<button class="btn or" onclick="go(\'journal\')">📓 לראות את הטיול</button>'); }
@@ -6348,8 +6429,8 @@ function tdKnow(ev) { const e = tdNear(ev)[0]; if (!e || e.k !== 'plan') return 
     '<button class="btn line" onclick="placeOne(\'' + esc(pl.id) + '\')">לדף המכון</button></details>'; }
 
 function tdNext(ev) { const now = Date.now(), R = [], add = (at, x) => { if (at > now) R.push([at, x]); }, n0 = tdNear(ev)[0];
-  ev.forEach(e => { if (e.k === 'plan') { if (e !== n0) add(e.at, '🥊 אימון ב-' + jBdi(e.p.gym)); else add(e.at + 2 * 36e5, 'סוף האימון, בערך'); return; }
-    const f = e.f, from = tdAp(f.from); if (e !== n0) add(e.act, '🚕 לצאת לשדה' + (from ? ' ' + esc(from) : '')); add(f.t - (f.intl ? 3 : 2) * 36e5, 'להיות בשדה'); add(f.t, '✈️ טיסה' + (J_AP_CITY[f.to] ? ' ל' + esc(J_AP_CITY[f.to]) : '')); if (!f.intl) add(f.t + 1.5 * 36e5, 'נחיתה, בערך'); });
+  ev.filter(e => !(e.f && e.f.off)).forEach(e => { if (e.k === 'plan') { if (e !== n0) add(e.at, '🥊 אימון ב-' + jBdi(e.p.gym)); else add(e.at + 2 * 36e5, 'סוף האימון, בערך'); return; }
+    const f = e.f, from = tdAp(f.from); if (e !== n0) add(e.act, '🚕 לצאת לשדה' + (from ? ' ' + esc(from) : '')); if (!f.late) add(f.t - (f.intl ? 3 : 2) * 36e5, 'להיות בשדה'); add(f.t, '✈️ טיסה' + (J_AP_CITY[f.to] ? ' ל' + esc(J_AP_CITY[f.to]) : '')); if (!f.intl) add(f.t + 1.5 * 36e5, 'נחיתה, בערך'); });
   const L = R.filter(x => x[0] < now + 36 * 36e5 || /^🥊/.test(x[1])).sort((a, b) => a[0] - b[0]).slice(0, 5); if (!L.length) return '';
   return '<div class="card" id="tdn"><b>מה הלאה</b>' + L.map(x => { const dn = tdDay(x[0]); return '<div class="tdr"><b><bdi>' + tdHm(x[0]) + '</bdi></b><span>' + x[1] + (dn === 'היום' ? '' : ' <small class="mut">' + dn + '</small>') + '</span></div>'; }).join('') + '</div>'; }
 
@@ -6387,10 +6468,11 @@ async function rToday() {
 
   const land = t ? tdTry(() => jHarrCard(d)) || tdTry(() => jLandCard(jAns())) : '', at = land || !d ? '' : tdTry(() => jAfterTrain(d)), q = land || !d ? '' : tdTry(() => jRevCard(d)) || (/id="jat"/.test(at) ? at : '') || tdTry(() => tdStory(d, t, w)) || at, leg = land || q || !d ? '' : tdTry(() => jLegCard(d, t));
   const team = tdTry(askAnsCard) || (d ? tdTry(() => jTeamCard(d)) : ''), gq = (w && w.gq) || {}, wait = (gq.toMe || []).length || (gq.mine || []).some(x => (x.ans || []).some(y => !y.read));
-  frame('<div class="tdh"><div class="mut">יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][n.getDay()] + (city ? ', ' + esc(city) : '') + '</div><h1>' + (tdNear(ev).length ? 'היום שלך מוכן' : 'היום שלך') + '</h1></div>' + tdMove() + team + land + main + (t ? '<button class="btn line" id="tdch" style="margin:0" onclick="jChange()">✏️ השתנה משהו? כותבים ואני מסדר</button>' : '') + tdTry(() => tdKnow(ev)) + (team ? '' : q) +
+  let fl = null; if (d) try { fl = tdFlight(); } catch (e) { console.warn('flight', e); } const flT = fl && fl.top ? fl.h : '', flB = fl && !fl.top ? fl.h : '';
+  frame('<div class="tdh"><div class="mut">יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][n.getDay()] + (city ? ', ' + esc(city) : '') + '</div><h1>' + (tdNear(ev).length ? 'היום שלך מוכן' : 'היום שלך') + '</h1></div>' + tdMove() + team + flT + land + main + flB + (t ? '<button class="btn line" id="tdch" style="margin:0" onclick="jChange()">✏️ השתנה משהו? כותבים ואני מסדר</button>' : '') + tdTry(() => tdKnow(ev)) + (team ? '' : q) +
     (wait ? '<div class="card"><div class="jl"><b>💬 מחכה לך הודעה בקיר</b><button onclick="go(\'wall\')">לפתוח ›</button></div></div>' : '') +
     tdTry(() => tdNext(ev)) + (team ? '' : leg) + (t ? tdTry(() => tdDone(d)) : '') + tdTry(() => tdWord(d, ev, w)) + tdTry(() => tdTown(w)));
-  if (late) again(wp); if (jGeoOn()) setTimeout(jGeoTick, 400); if (t && typeof medCheck === 'function') medCheck(d);
+  if (d) flLoad(); if (late) again(wp); if (jGeoOn()) setTimeout(jGeoTick, 400); if (t && typeof medCheck === 'function') medCheck(d);
 }
 
 function tdMove() { return REMOTE || !(S.me && S.me.admin) || S.as || !TOK ? '' : '<div class="card" id="tdmv"><b>🏠 הכתובת הקבועה מוכנה</b><div class="mut">פותחים, לוחצים על שיתוף ובוחרים "הוספה למסך הבית". אחר כך אפשר למחוק את האייקון הישן.</div>' +
