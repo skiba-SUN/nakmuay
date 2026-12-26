@@ -173,6 +173,7 @@ input[type=checkbox]:checked{background:#5FB2F7}input[type=checkbox]:checked::af
 .drf{background:#FFF6EE;border:1.5px dashed #E25E10;border-radius:12px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .chpics{display:flex;gap:8px}.chpics img{width:50%;max-width:180px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:2px solid #15140F;background:#F4F0E7}
 .bodymap{display:block;width:min(260px,70vw);margin:0 auto;touch-action:manipulation}.bodymap .zn{cursor:pointer}.bodymap .dot{fill:#FFFDF8;stroke:#15140F;stroke-width:2}.bodymap .zn.p .dot{fill:#DC1E1E;stroke:#7A0E0E}.bodymap .zn.o .dot{fill:#F3A9A0;stroke:#7A0E0E}.bodymap .zn.tapd{transform:none!important}.bodymap .zn.tapd .dot{fill:#FFB547}
+#tkcam{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))}#tkcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}#tkcam button{border:2px solid #15140F;border-radius:999px;background:#FFFDF8;color:#15140F;font-weight:800;font-size:16px;min-height:48px;padding:10px 20px}#tkcam .tkp button{white-space:nowrap;flex:none}#tkcam .tkt{display:flex;justify-content:space-between;align-items:center}#tkcam .tkt b{background:#15140FCC;border-radius:999px;padding:6px 14px;font-size:16px}#tkcam .tkt button{min-width:48px;padding:0}#tkcam .tkp{position:absolute;top:calc(74px + env(safe-area-inset-top));inset-inline:12px;background:#15140FCC;border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center;justify-content:space-between}#tkcam #tkq{font-size:19px;font-weight:800;line-height:1.35}#tkcam small{display:block;font-size:13px;font-weight:600;color:#D8D0BF;margin-top:4px}#tkcam .tkb{display:flex;flex-direction:column;align-items:center;gap:10px}#tkcam .tkb div{background:#15140FCC;border-radius:12px;padding:8px 12px}#tkcam .on{background:#DC1E1E;color:#fff}#tkcam #tks1{background:linear-gradient(#FFB547,#FF8A3D)}
 .bdr{display:flex;gap:12px;align-items:center}.bdr .bodymap{width:118px;flex:none;margin:0}.bdr .bodymap .zn{cursor:default}.bdr ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;min-width:0}.bdr li{line-height:1.35}.bdr li b{display:block}
 .disc{font-size:12px;color:#666052;line-height:1.45;background:#F4F0E7;border-radius:10px;padding:6px 10px}
 
@@ -400,7 +401,7 @@ function tpSnooze(k, h) { tpMark(k, 'z' + (Date.now() + h * 36e5)); }
 function tpDue(k) { const v = tpState(k); return v == null || v === '' || (/^z\d+$/.test(v) && Date.now() > +v.slice(1)); }
 const tpTyping = () => document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea,select');
 async function tpCheck() {
-  if (TP.busy || !S.me || S.me.viewAs || !S.painted || $('#ov') || tpTyping() || document.visibilityState === 'hidden' || !localStorage.getItem('nm_onb')) return;
+  if (TP.busy || !S.me || S.me.viewAs || !S.painted || $('#ov') || $('#tkcam') || tpTyping() || document.visibilityState === 'hidden' || !localStorage.getItem('nm_onb')) return;
   if (navigator.webdriver && !localStorage.getItem('nm_tp_test')) return;
   TP.busy = 1;
   try { for (const p of TP.list) { const k = await p.when(); if (!k || !tpDue(k)) continue;
@@ -436,7 +437,7 @@ function staleBar(on, e) { let b = $('#stale'); if (!on) { if (b) b.remove(); re
   b = document.createElement('button'); b.id = 'stale'; b.className = 'toast'; b.style.cssText = 'bottom:auto;top:10px;border:0;font-family:inherit';
   b.textContent = '📶 מציג מה ששמור בטלפון, לא הצלחתי להתעדכן. לחיצה = לנסות שוב'; b.onclick = () => { b.remove(); render(); }; document.body.appendChild(b); }
 
-const BUILD = '26.12 03:45';
+const BUILD = '26.12 05:42';
 try { if (localStorage.getItem('nm_build') !== BUILD) { Object.keys(localStorage).filter(k => k.indexOf('nmc_') === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('nm_build', BUILD); } } catch (e) {}
 
 
@@ -1482,10 +1483,10 @@ async function placeOne(id, focus) {
   const o = sheet(head('…') + '<div class="load">טוען…</div>');
   try {
     const p = await api('place', id), wl = p.gal ? null : await apiC('wall', 'all').catch(() => S.wallData); if (!o.isConnected) return;
-    const gal = plGal(p, wl); p.revs = revList(p, gal);
+    const gal = plGal(p, wl), tkh = tkPlace(p); (p.revs || []).forEach(r => { r.text = tkStrip(r.text); }); p.revs = revList(p, gal);
     const nRev = p.revs.filter(r => r.text || r.rate).length;
     o.querySelector('.sheet').innerHTML = head((p.logo ? '' : KIND_ICON[p.kind] + ' ') + esc(p.name)) + (p.logo ? '<div class="gl" style="display:flex;align-items:center;gap:10px">' + plogo(p).replace('class="plogo"', 'class="plogo" style="width:56px;height:56px;flex-basis:56px"') + '<div class="mut">' + esc(p.kind) + ' · ' + esc(p.area) + '</div></div>' : '') +
-      '<div class="mut">' + (p.logo ? '' : esc(p.kind) + ' · ' + esc(p.area)) + (p.about ? (p.logo ? '' : ' · ') + esc(p.about) : '') + '</div>' + placeInfoHtml(p) +
+      '<div class="mut">' + (p.logo ? '' : esc(p.kind) + ' · ' + esc(p.area)) + (p.about ? (p.logo ? '' : ' · ') + esc(p.about) : '') + '</div>' + placeInfoHtml(p) + tkh +
       (p.tags && p.tags.length ? '<div class="mut" style="font-size:12.5px">🏷️ מה יש פה: ' + p.tags.map(esc).join(' · ') + '</div>' : '') +
       (placeFit(p).length ? '<span class="fit" style="align-self:flex-start">✓ מתאים לך: ' + esc(fitTxt(placeFit(p))) + '</span>' : '') +
       (p.skiba ? '<span class="ver" style="align-self:flex-start">✔ מאומת סקיבה</span>' : '') +
@@ -1699,6 +1700,7 @@ function navInit() { if (NAV.on) return; NAV.on = 1; try { const g = navHist(); 
 function navNote(t, back) { if (back || t === S.tab) return; NAV.y[S.tab] = window.scrollY; NAV.stack.push(S.tab); if (NAV.stack.length > 20) NAV.stack.shift(); }
 function navBack() {
   navPush();
+  if ($('#tkcam')) return tkRecStop();
   if ($('#gv')) return galClose();
   if ($('#ov')) return closeSheet();
   const t = NAV.stack.pop();
@@ -4350,7 +4352,9 @@ function jAns() { const o = {}, it = (JS.data || {}).items || []; it.forEach(i =
 
 
   if (jPlanRows().some(i => /^🥊/.test(i.text))) set('gym_city', 'כן, יש לי מכון');
-  if (it.some(i => (i.kind === 'ולוג' || i.kind === 'יום') && jTDay(i.t) === jTDay(Date.now()))) ['day_rate', 'day_best', 'day_tip', 'day_food_reco'].forEach(k => set(k, 'מהוולוג'));
+  if (it.some(i => (i.kind === 'ולוג' || i.kind === 'יום') && !/^🥊 מיני ולוג/.test(i.text) && jTDay(i.t) === jTDay(Date.now()))) ['day_rate', 'day_best', 'day_tip', 'day_food_reco'].forEach(k => set(k, 'מהוולוג'));
+
+  it.forEach(i => { if (i.kind !== 'תשובה' || !/^gr:.+:all$/.test(i.cat)) return; let j = null; try { j = JSON.parse(i.text); } catch (e) { return; } Object.keys(j).forEach(q => set(i.cat.slice(0, -3) + q, String(j[q]))); });
   if (o.land || o.arrive_how) { set('flight_time', 'עבר'); set('checkin_rate', 'עבר'); }
   if (o.land === 'התעכבה' && o.land_min) set('delay_note', o.land_min);
 
@@ -4408,7 +4412,7 @@ async function rJournal() {
   JS.autoPh = jAutoPhase(); JS.phase = jPhaseNow(); if (t) try { jCityFromTrip(); jLegApply(); } catch (e) {}
   if (!t) { frame('<div class="card" style="background:#15140F;color:#fff;border-color:#15140F"><div class="kick" style="color:#B8B0A0">MY JOURNEY · היומן שלי</div><div class="big">עוזר כיס לטיול שלך</div><div style="opacity:.85;line-height:1.5">שלב ראשון: ספר על הטיול, מתי אתה טס ועד מתי. אחר כך מצלמים כרטיס טיסה אם יש, והעוזר כבר מזכיר מתי לצאת לשדה, מה לארוז וכמה נשאר בתקציב. מה שתבחר לשתף הופך למדריך לבא אחריך.</div></div>' + jTripForm(null)); jTripBind(); return; }
   const { spent, canToday, daysLeft, today } = jSpend(d);
-  const dayDone = d.items.some(i => (i.kind === 'יום' || i.kind === 'ולוג') && jTDay(i.t) === jTDay(Date.now()));
+  const dayDone = d.items.some(i => (i.kind === 'יום' || i.kind === 'ולוג') && !/^🥊 מיני ולוג/.test(i.text) && jTDay(i.t) === jTDay(Date.now()));
   const q = jNextQ(), pack = jPackState(), packLeft = J_PACK.filter(p => !pack[p[0]]).length;
   const x = { spent: spent, canToday: canToday, dayDone: dayDone, packLeft: packLeft, daysLeft: daysLeft, today: today };
   const now = jNowList(d, t, x, q), showQ = now.some(c => c.q), free = +mkGet('nm_jfree') > Date.now();
@@ -4566,7 +4570,7 @@ function jVlogInfo(v, d) {
   return { sum: sum, facts: facts, outs: outs, bul: bul };
 }
 function jVlogCard(v, d, drawer) {
-  const f = jVlogInfo(v, d), st = f.sum ? 3 : 1, nm = v.kind === 'יום' ? '📝 סיפרת על היום' : '🎬 ולוג' + (v.text ? ' · ' + esc(String(v.text).slice(0, 40)) : '');
+  const f = jVlogInfo(v, d), st = f.sum ? 3 : 1, nm = v.kind === 'יום' ? '📝 סיפרת על היום' : '🎬 ולוג' + (v.text ? ' · ' + esc(String(v.text).replace(/^(🥊 מיני ולוג) · \S+ · /, '$1 · ').slice(0, 40)) : '');
   const stages = ['⬆️ עלה', '🎧 מתמללים', '✅ סוכם'].map((s, k) => '<span class="' + (k < st ? 'd' : k === st ? 'c' : 'f') + '">' + s + (k < st && k < 2 ? ' ✓' : '') + '</span>').join('<i>›</i>');
   JS.outTxt = JS.outTxt || {};
   return '<div class="card jw" data-w="' + esc(v.id) + '"><div class="jl" style="min-height:0"><b>' + nm + '</b><small class="mut">' + ago(v.t) + '</small></div>' +
@@ -5023,9 +5027,6 @@ function jAreas() {
 
 
 
-const J_REV = [['go', 'הגעת לאימון?', ['הגעתי בזמן', 'באיחור', 'לא הלכתי']], ['wake', 'היה קשה לקום?', ['בכלל לא', 'קצת', 'מאוד']],
-  ['way', 'הדרך לקחה', ['כמו שחשבתי', 'יותר', 'פחות']], ['stars', 'איך היה האימון?', ['★', '★★', '★★★', '★★★★', '★★★★★']],
-  ['welcome', 'איך קיבלו אותך (ישראלים)?', ['בחום', 'רגיל', 'קר']], ['reviews', 'מה שכתוב בגוגל נכון?', ['נכון', 'חלקית', 'לא', 'לא בדקתי']], ['reco', 'היית ממליץ לבא אחריך?', ['כן', 'תלוי', 'לא']]];
 
 function jPlanRows(d) { const it = (d || JS.data || {}).items || [], off = {}; it.forEach(i => { if (i.kind === 'סימון' && i.cat === 'תוכנית') off[String(i.text).split(' ')[0]] = 1; }); return it.filter(i => i.kind === 'פתק' && i.cat === 'תוכנית' && !off[i.id]); }
 function jPlansAll(d) { return jPlanRows(d).map(i => { const m = String(i.text).match(J_PLAN_RX);
@@ -5035,42 +5036,12 @@ function jRevWhen(p) { const t = new Date(p.at), h = t.getHours(), D = x => jDat
   return (p.ck ? '📅 סימנת שהתאמנת כאן ' : '📅 האימון שתכננת ל') + (d === D(n) ? 'היום' : d === D(n - 864e5) ? 'אתמול' : 'יום ' + 'אבגדהוש'[t.getDay()] + '׳ ' + z(t.getDate()) + '.' + z(t.getMonth() + 1)) + ' ' + (h < 4 ? 'בלילה' : h < 12 ? 'בבוקר' : h < 15 ? 'בצהריים' : h < 18 ? 'אחר הצהריים' : 'בערב') + ', ' + z(h) + ':' + z(t.getMinutes()); }
 
 
-const J_REV_CK = J_REV.filter(r => /^(stars|welcome|reviews|reco)$/.test(r[0]));
 function jCheckins(d) { const it = (d || JS.data || {}).items || [], P = jPlansAll(d), types = J_TRAIN.concat('משולב');
   return it.filter(i => i.kind === 'אימון' && i.place && String(i.id).indexOf('ב-') !== 0 && types.indexOf(i.cat) < 0 && !/(^| · )אימון (בוקר|צהריים|ערב)( · |$)/.test(i.text || '') && !P.some(p => jTDay(p.at) === jTDay(i.t) && (p.place ? p.place === i.place : normCity(p.gym) === normCity(i.cat))))
     .map(i => ({ id: i.id, gym: (jPlaceRow(i.place) || {}).name || i.cat, place: i.place, at: i.t, ck: 1 })); }
 
 const jRecDone = p => ((S.wallData && S.wallData.posts) || []).some(w => w.kind === 'מדריך' && w.byId === myId() && w.place && normCity(w.place) === normCity(p.gym) && w.t >= p.at - 36e5);
-const jRevOf = base => jPlansAll().concat(jCheckins()).find(x => base === 'gr:' + x.id + ':');
-function jRevCard(d) {
-  const a = jAns(), now = Date.now();
-  const p = jPlansAll(d).find(x => now > x.at + 90 * 6e4 && now < x.at + 36 * 36e5 && !a['gr:' + x.id + ':done'] && !jRecDone(x)) || jCheckins(d).find(x => now > x.at + 45 * 6e4 && now < x.at + 36 * 36e5 && !a['gr:' + x.id + ':done'] && !jRecDone(x)); if (!p) return '';
-  const QS = p.ck ? J_REV_CK : J_REV;
-  const k = 'gr:' + p.id + ':'; if (a[k + 'go'] === 'לא הלכתי') return '<div class="card" style="border-color:#E25E10;gap:6px"><b>🥊 לא הלכת ל-' + jBdi(p.gym) + ', קורה. מה קרה?</b><div class="mut">' + jRevWhen(p) + '</div><div class="chips" id="rvw">' +
-    ['לא קמתי', 'הדרך הסתבכה', 'עייף או כואב', 'שיניתי תוכנית'].map(x => '<button data-k="' + k + 'why" data-v="' + x + '">' + x + '</button>').join('') + '</div><button class="btn or" style="margin:0" onclick="jPlanGym()">📅 לקבוע אימון חדש</button></div>';
-  const q = QS.find(r => !(k + r[0] in a)); if (!q) return '';
-  const n = QS.indexOf(q) + 1;
-  return '<div class="card" style="border-color:#E25E10;border-width:2px;gap:6px"><div class="kick">HOW WAS IT · איך היה האימון · שאלה ' + n + ' מתוך ' + QS.length + '</div><b style="font-size:16px">🥊 ' + jBdi(p.gym) + ': ' + q[1] + '</b><div class="mut" style="font-weight:800">' + jRevWhen(p) + '</div><div class="chips" id="rvw">' +
-    q[2].map(x => '<button data-k="' + k + q[0] + '" data-v="' + x + '"' + (q[0] === 'stars' ? ' style="min-height:44px"' : '') + '>' + (q[0] === 'stars' ? x.length + ' ★' + (x.length === 1 ? ' · גרוע' : x.length === 5 ? ' · מעולה' : '') : x) + '</button>').join('') + '</div>' + (n > 3 || p.ck ? '<button class="lnk" style="background:none;border:0;color:#666052;font-weight:700;padding:6px 0;text-align:right" data-k="' + k + 'done" data-v="דילג">לא עכשיו</button>' : '') + '</div>';
-}
-document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('#rvw button,button[data-k^="gr:"]'); if (!b || !b.dataset.k) return;
-  const grp = b.closest('#rvw') ? [...b.closest('#rvw').querySelectorAll('button')] : [b]; grp.forEach(x => x.disabled = true); b.classList.add('s');
-  const k = b.dataset.k, v = b.dataset.v, base = k.slice(0, k.lastIndexOf(':') + 1), f = k.slice(base.length);
-  try { await api('jAdd', { kind: 'תשובה', cat: k, text: v, phase: JS.phase });
-    const a = Object.assign(jAns(), { [k]: v }), last = f === 'reco' || f === 'why';
 
-
-    if ((f === 'go' && v !== 'לא הלכתי') || f === 'stars') { const p = jRevOf(base);
-      if (p) await api('jAdd', { kind: 'אימון', cat: p.gym, place: p.place, placeName: p.gym, t: Math.min(p.at, Date.now()), rate: f === 'stars' ? (v.match(/★/g) || []).length : 0, text: f === 'stars' && a[base + 'go'] ? v + ' · ' + a[base + 'go'] : v, phase: JS.phase }); }
-    if (last) { const p = jRevOf(base);
-
-
-      if (p && f === 'reco') await api('jAdd', { kind: 'אימון', cat: p.gym, place: p.place, placeName: p.gym, t: Math.min(p.at, Date.now()), rate: (String(a[base + 'stars'] || '').match(/★/g) || []).length,
-        review: ['ממליץ: ' + v, 'קבלה לישראלים: ' + a[base + 'welcome'], 'מה שכתוב בגוגל: ' + a[base + 'reviews']].filter(x => !/undefined|דילג/.test(x)).join(' · '),
-        text: [p.ck ? '' : a[base + 'stars'], a[base + 'go'], 'קשה לקום: ' + a[base + 'wake'], 'הדרך: ' + a[base + 'way'], 'קבלה: ' + a[base + 'welcome'], 'גוגל: ' + a[base + 'reviews'], 'ממליץ: ' + v].filter(x => x && !/undefined$/.test(x)).join(' · '), phase: JS.phase });
-      await api('jAdd', { kind: 'תשובה', cat: base + 'done', text: 'כן', phase: JS.phase });
-      toast(f === 'reco' ? '🥊 נרשם. זה נכנס למדריך של המכון ועוזר לבא אחריך' : '👍 נרשם', 3500); }
-    render(); } catch (x) { fail(x); grp.forEach(x => x.disabled = false); b.classList.remove('s'); } });
 
 
 
@@ -5424,8 +5395,9 @@ function jIcsEv(p) {
   const ev = (id, st, en, sum, desc, alarm, al) => ['BEGIN:VEVENT', 'UID:' + id + '@skibarts', 'DTSTAMP:' + icsStamp(Date.now()), 'DTSTART:' + icsStamp(st), 'DTEND:' + icsStamp(en),
     'SUMMARY:' + icsTxt(sum), 'DESCRIPTION:' + icsTxt(desc), p.gym ? 'LOCATION:' + icsTxt(p.gym) : '',
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsTxt(al), 'TRIGGER:' + alarm, 'END:VALARM', 'END:VEVENT'].filter(Boolean).join('\r\n');
-  return [ev(uid, at, at + 90 * 6e4, '🥊 אימון ב-' + p.gym, (p.min ? 'לצאת מהמלון ב-' + jLeave(p) + ' (' + p.min + ' דק׳ דרך + רבע שעה להחליף ולשלם). ' : '') + 'להביא תחבושות, מים ומגבת.', '-PT' + lead + 'M', p.min ? '🚕 עוד 10 דקות יוצאים ל-' + p.gym : '🥊 בעוד שעה אימון ב-' + p.gym),
-    ev(uid + '-rev', at + 90 * 6e4, at + 100 * 6e4, '🥊 איך היה ב-' + p.gym + '?', 'שבע לחיצות באפליקציה: איך היה, והאם להמליץ לבא אחריך.', 'PT0M', '🥊 איך היה ב-' + p.gym + '? לחיצה פותחת את האפליקציה')].join('\r\n');
+  const fin = typeof tkEnd === 'function' ? tkEnd({ at: at, gym: p.gym, place: p.place || '' }) : at + 120 * 6e4;
+  return [ev(uid, at, fin, '🥊 אימון ב-' + p.gym, (p.min ? 'לצאת מהמלון ב-' + jLeave(p) + ' (' + p.min + ' דק׳ דרך + רבע שעה להחליף ולשלם). ' : '') + 'להביא תחבושות, מים ומגבת.', '-PT' + lead + 'M', p.min ? '🚕 עוד 10 דקות יוצאים ל-' + p.gym : '🥊 בעוד שעה אימון ב-' + p.gym),
+    ev(uid + '-rev', fin, fin + 10 * 6e4, '🥊 איך היה ב-' + p.gym + '?', 'מיני ולוג של 30 שניות עד 2 דקות, או כמה לחיצות. אפשר במכון, בדרך חזרה או בחדר.', 'PT0M', '🥊 איך היה ב-' + p.gym + '? לחיצה פותחת את האפליקציה')].join('\r\n');
 }
 function jGcal(p) { const at = new Date(p.date + 'T' + p.time).getTime();
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('🥊 אימון ב-' + p.gym) + '&dates=' + icsStamp(at) + '/' + icsStamp(at + 90 * 6e4) +
@@ -6618,6 +6590,268 @@ async function addSheet() {
   sheet(head('מה להוסיף?') + (t ? '<button class="btn line" onclick="closeSheet();jChange()">✏️ השתנה משהו? כותבים ואני מסדר</button>' : '') + '<div class="lbl">ליומן שלך. רק אתה והצוות רואים</div>' + (t ? g('jq', [['💸', 'הוצאה או קבלה', 'jExpense()'], ['🥊', 'אימון שעשיתי', 'jTrain()'], ['📸', 'תמונה או סרטון', 'jMoment()'], ['✍️', 'פתק', 'jNote()'], ['🎬', 'לספר בסרטון', 'jVlog()']])
     : '<button class="btn or" onclick="closeSheet();go(\'journal\')">✈️ לספר על הטיול שלי</button>') +
     '<div class="lbl">לקיר. כל הקהילה רואה</div>' + g('comp', [['🖼️', 'העלה מהיום', 'dayShare()'], ['✈️', 'אני טס', 'tripPost()'], ['❓', 'שאלה', 'ask()'], ['👍', 'המלצה', 'guideFlow()'], ['🥊', 'אני באימון עכשיו', 'nowFlow()']])); }
+
+
+
+
+
+const TK_DID = ['פדים', 'שק', 'ספארינג', 'קלינץ׳', 'טכניקה', 'איגרוף', 'צל', 'ריצה או חבל', 'כוח וכושר', 'וואי קרו'];
+const TK_DAY = d => 'יום ' + 'אבגדהוש'[d] + '׳', TK_SL = { am: 'בבוקר', pm: 'אחה״צ' };
+const TK_6 = [1, 2, 3, 4, 5, 6], TK_7 = [0, 1, 2, 3, 4, 5, 6];
+
+const TK_SCHED = [
+
+  { rx: /^f\.?\s?a\.?\s+group/i, chk: '26.12.2026', S: [{ d: [1, 4], s: '07:00', h: ['איגרוף', 'פדים'] }, { d: [2, 5], s: '07:00', h: ['קלינץ׳', 'פדים'] }, { d: [3, 6], s: '07:00', h: ['ספארינג', 'כוח וכושר'] }, { d: TK_6, s: '15:00', h: ['קלינץ׳', 'פדים'], g: 1 }] },
+
+  { rx: /sinbi(?!.*stadium)/i, chk: '26.12.2026', S: [{ d: [6], s: '07:30', e: '09:30', h: ['וואי קרו'] }, { d: TK_6, s: '07:30', e: '09:30', h: ['פדים', 'שק', 'טכניקה'], g: 1 }, { d: TK_6, s: '16:00', e: '18:00', h: ['ספארינג', 'קלינץ׳'], g: 1, m: 1 }] },
+
+  { rx: /^lanna/i, chk: '26.12.2026', S: [{ d: TK_6, s: '08:00', e: '10:00', h: ['ספארינג', 'פדים', 'קלינץ׳'], g: 1 }, { d: TK_6, s: '16:00', e: '18:00', h: ['ספארינג', 'פדים', 'קלינץ׳'], g: 1 }] },
+
+  { rx: /^santai/i, chk: '26.12.2026', S: [{ d: TK_6, s: '07:00', e: '09:00', h: ['ריצה או חבל', 'שק', 'פדים'], g: 1 }, { d: TK_6, s: '16:00', e: '19:00', h: ['שק', 'פדים', 'קלינץ׳'], g: 1 }] },
+
+  { rx: /^samart/i, chk: '26.12.2026', S: [['07:00', '09:00'], ['09:00', '11:00'], ['15:00', '17:00'], ['16:00', '18:00'], ['17:00', '19:00'], ['18:00', '20:00']].map(x => ({ d: TK_7, s: x[0], e: x[1] })) }
+];
+const tkSlot = t => new Date(t).getHours() < 12 ? 'am' : 'pm', tkHm = s => { const p = String(s).split(':'); return +p[0] * 60 + +p[1]; }, tkMin = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
+const tkGymS = name => TK_SCHED.find(x => x.rx.test(String(name || ''))) || null;
+
+function tkSess(e) { const g = tkGymS(e.gym); if (!g) return null; const dw = new Date(e.at).getDay(), m = tkMin(e.at), off = s => Math.abs(tkHm(s.s) - m), near = s => s.d.indexOf(dw) >= 0 && (off(s) <= 45 || (m >= tkHm(s.s) && s.e && m <= tkHm(s.e)));
+  const L = g.S.filter(near).sort((a, b) => (a.g || 0) - (b.g || 0) || off(a) - off(b)); return L.length ? { g: g, s: L.find(x => x.h) || L[0] } : null; }
+const tkSchKey = (e, x) => x.s.g ? tkSlot(e.at) : new Date(e.at).getDay() + tkSlot(e.at);
+function tkEnd(e) { const x = tkSess(e), d = new Date(e.at); if (x && x.s.e) { const p = x.s.e.split(':'); d.setHours(+p[0], +p[1], 0, 0); if (d.getTime() > e.at + 15 * 6e4) return d.getTime(); } return e.at + (e.ck ? 45 : 120) * 6e4; }
+const tkKey = e => e.place || (jPlaceRow('', e.gym) || {}).id || normCity(e.gym);
+const TK_OLD = { 'שקים': 'שק', 'דרילים': 'טכניקה', 'ריצה': 'ריצה או חבל', 'כושר': 'כוח וכושר' };
+
+function tkEvents(d) {
+  const a = jAns(), it = (d || JS.data || {}).items || [], P = jPlansAll(d), C = jCheckins(d), rows = it.filter(i => i.kind === 'אימון' && i.place);
+  const rowOf = e => rows.find(i => jTDay(i.t) === jTDay(e.at) && i.place === (e.place || (jPlaceRow('', e.gym) || {}).id));
+  const ty = i => i ? String(i.text || '').split(' · ')[0].split(', ').map(x => TK_OLD[x] || x).filter(x => TK_DID.indexOf(x) >= 0) : [];
+  const L = P.map(p => Object.assign({ r: rowOf(p) }, p)).concat(C.map(c => Object.assign({ r: rowOf(c) }, c)));
+  rows.forEach(i => { if (!L.some(e => e.r === i) && String(i.id).indexOf('ב-') !== 0) L.push({ id: i.id, gym: (jPlaceRow(i.place) || {}).name || i.cat, place: i.place, at: i.t, form: 1, r: i }); });
+  L.forEach(e => { const k = 'gr:' + e.id + ':', A = e.a = {}; Object.keys(a).forEach(x => { if (x.indexOf(k) === 0) A[x.slice(k.length)] = a[x]; }); const f = ty(e.r); e.did = A.did || f.join(', ');
+    e.slot = tkSlot(e.at);
+
+    const twin = L.some(x => x !== e && !x.form && jTDay(x.at) === jTDay(e.at) && tkKey(x) === tkKey(e)); e.yes = A.go ? A.go !== 'לא הלכתי' : !!(e.ck || e.form || A.stars || A.vlog || (e.r && (!twin || tkSlot(e.r.t) === e.slot))); });
+  return L.sort((x, y) => x.at - y.at); }
+const tkStars = v => (String(v || '').match(/★/g) || []).length;
+
+const TK_Q = {
+  go: ['הגעת', ['הגעתי בזמן', 'באיחור', 'לא הלכתי']], stars: ['הדירוג', ['★', '★★', '★★★', '★★★★', '★★★★★']], did: ['מה עשיתם', TK_DID, 1],
+  sched: ['כמו הלוח', ['כן', 'חלקית', 'לא']], welcome: ['איך קיבלו אותך', ['בחום', 'רגיל', 'קר']], back: ['לחזור לשם', ['כן', 'אולי', 'לא']],
+  same: ['כמו הקודם', ['כן, אותו דבר', 'היה משהו שונה']], diff: ['מה היה שונה', ['מאמן אחר', 'תרגילים אחרים', 'קשה יותר', 'קל יותר', 'יותר אנשים', 'פחות אנשים'], 1],
+  slotnew: ['לעומת הקודם', ['בעצם דומה', 'קשה יותר', 'קל יותר', 'יותר אנשים', 'פחות אנשים', 'מאמנים אחרים'], 1],
+  coach: ['המאמן', ['אותו מאמן', 'מאמן אחר', 'כמה מאמנים', 'לא שמתי לב']], level: ['רמת קושי', ['קל', 'בינוני', 'קשה', 'קרוע']], spar: ['ספארינג', ['כן', 'לא']], crowd: ['כמה אנשים', ['כמעט ריק', 'נעים', 'עמוס']],
+  goal: ['המטרה שלך', ['כן', 'קצת', 'לא הפעם']], stars2: ['לעומת ההתחלה', ['אותו דבר', 'יותר טוב', 'פחות טוב']], who: ['למי מתאים', ['מתחילים', 'מי שיש לו ניסיון', 'מי שמחפש אימון קשה', 'מי שמגיע לבד', 'לא הייתי ממליץ'], 1],
+  find: ['למצוא את המכון', ['קל', 'קשה']], best: ['מה הכי אהבת'], cname: ['שם המאמן'], txt: ['עוד מה שסיפרת'] };
+const tkList = v => String(v || '').split(', ').filter(Boolean), tkAnd = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' ו' + (/^[א-ת]/.test(L[L.length - 1]) ? '' : '-') + L[L.length - 1];
+
+function tkMem(e, all) {
+  const P = all.filter(x => x.at < e.at && x.yes && x.id !== e.id && tkKey(x) === tkKey(e)), S = P.filter(x => x.slot === e.slot), M = { n: P.length + 1, P: P, S: S, last: P[P.length - 1], lastS: S[S.length - 1] };
+  const dd = S.slice().reverse().find(x => x.did), st = P.find(x => x.a.stars); M.did = dd ? dd.did : ''; M.didAt = dd ? dd.at : 0; M.stars = st ? tkStars(st.a.stars) : 0;
+  M.asked = q => P.some(x => x.a[q]); let k = 0; for (let i = S.length - 1; i >= 0; i--) { const v = S[i].a.same; if (v === 'כן, אותו דבר') k++; else if (v) break; } M.run = k;
+  const x = tkSess(e); M.sch = x && x.s.h ? x : null; M.ver = !!M.sch && P.some(y => { const z = tkSess(y); return y.a.sched && z && z.s.h && tkSchKey(y, z) === tkSchKey(e, M.sch) && e.at - y.at < 30 * 864e5; });
+  const it = (JS.data || {}).items || [], g = it.find(i => i.kind === 'תשובה' && /^goal:/.test(i.cat) && i.t < e.at && e.at - i.t < 72 * 36e5 && i.text !== 'דילג'); M.goal = g ? g.text : '';
+  return M; }
+
+function tkPick(e, M) {
+  if (M.n === 1) return ['stars', M.sch ? 'sched' : 'did', 'welcome', 'back'];
+  const fresh = !M.S.length ? 'slotnew' : M.sch && !M.ver ? 'sched' : '', knewSpar = /ספארינג/.test(M.P.map(x => x.did).join()), gap = ['coach', 'level', 'spar', 'crowd'].filter(q => !M.asked(q) && !(q === 'spar' && knewSpar))[0] || '';
+  const same = !M.did ? 'did' : M.run < 3 ? 'same' : '', who = M.n > 2 && !M.asked('who') ? 'who' : '', five = M.n % 5 === 0;
+  const L = [fresh, five && M.stars ? 'stars2' : '', five ? who : '', M.goal ? 'goal' : ''].concat(M.last && M.last.a.same ? [gap, same] : [same, gap], who).filter((q, i, A) => q && A.indexOf(q) === i);
+  const cap = { 2: 2, 3: 1, 4: 1, 5: 2 }[M.n] || (M.n % 3 === 2 ? 1 : 0); return L.slice(0, Math.max(cap, fresh ? 1 : 0)); }
+
+function tkFlow(e, M) { const out = []; (e.yes && !e.a.go ? [] : ['go']).concat(tkPick(e, M)).forEach(q => { out.push(q); const v = e.a[q];
+  if (q === 'sched' && v && v !== 'כן') out.push('did'); if (q === 'same' && v === 'היה משהו שונה') out.push('diff', 'did'); if (q === 'slotnew' && v) out.push(M.sch && !M.ver ? 'sched' : 'did'); if (q === 'stars2' && v && v !== 'אותו דבר') out.push('stars'); });
+  return out.filter((q, i) => out.indexOf(q) === i); }
+const tkAgo = t => { const n = Math.round((new Date(jTDay(Date.now()) + 'T12:00') - new Date(jTDay(t) + 'T12:00')) / 864e5); return n === 0 ? 'היום' : n === 1 ? 'אתמול' : n === 2 ? 'שלשום' : TK_DAY(new Date(t).getDay()); };
+function tkText(q, e, M) {
+  const g = jBdi(e.gym), day = TK_DAY(new Date(e.at).getDay()), sl = TK_SL[e.slot];
+  if (q === 'go') return 'הגעת לאימון?';
+  if (q === 'stars') return e.a.stars2 ? 'אז כמה כוכבים עכשיו?' : 'איך היה האימון?';
+  if (q === 'did') return 'מה עשיתם באימון? אפשר לבחור כמה';
+  if (q === 'sched') { const h = tkAnd(M.sch.s.h); return M.sch.s.m ? 'באתר של ' + g + ' כתוב שברוב הימים יש ' + sl + ' ' + h + '. היה הפעם?' : M.sch.s.g ? 'באתר של ' + g + ' כתוב שבאימון ' + sl + ' יש ' + h + '. ככה היה?' : 'בלוח של ' + g + ' כתוב שב' + day + ' ' + sl + ' עושים ' + h + '. זה מה שהיה?'; }
+  if (q === 'welcome') return 'איך קיבלו אותך במכון?';
+  if (q === 'back') return 'תרצה לחזור לשם לעוד אימון?';
+  if (q === 'same') return 'היה כמו האימון של ' + tkAgo(M.didAt) + ' ' + sl + ', ' + tkAnd(tkList(M.did)) + '?';
+  if (q === 'diff') return 'מה היה שונה? אפשר לבחור כמה';
+  if (q === 'slotnew') return 'פעם ראשונה שלך כאן ' + sl + '. מה היה שונה מהאימון ' + TK_SL[e.slot === 'am' ? 'pm' : 'am'] + '?';
+  if (q === 'coach') return 'התאמנת עם אותו מאמן כמו בפעם הקודמת?';
+  if (q === 'level') return 'כמה קשה היה הפעם?';
+  if (q === 'spar') return 'היה ספארינג באימון הזה?';
+  if (q === 'crowd') return 'כמה אנשים היו באימון?';
+  if (q === 'goal') return 'רצית לעבוד על ' + esc(M.goal) + '. יצא?';
+  if (q === 'stars2') return 'בפעם הראשונה נתת ' + M.stars + ' מתוך 5. ואחרי ' + M.n + ' אימונים?';
+  if (q === 'who') return 'כבר ' + M.n + ' אימונים שלך כאן. למי המכון מתאים? אפשר לבחור כמה';
+  return ''; }
+
+function tkSay(q, v, e, M) {
+  const pl = jPlaceRow(e.place, e.gym) || {};
+  if (q === 'stars') return !e.a.stars2 && pl.people > 1 && pl.rate ? 'הדירוג של כל מי שהיה כאן: ' + pl.rate + ' מתוך 5.' : '';
+  if (q === 'same') return v === 'כן, אותו דבר' ? (M.run >= 1 ? 'זה כבר ' + (M.run + 2) + ' אימונים כאלה ' + TK_SL[e.slot] + ' עם ' + tkAnd(tkList(M.did)) + '. רשמתי שזה קבוע.' : 'רשמתי שזה חזר על עצמו.') : '';
+  if (q === 'sched') return v === 'כן' ? 'אז מה שהמכון פרסם נכון. אסמן את זה בדף שלו.' : v === 'לא' ? 'חשוב לדעת. אסמן בדף המכון שהפעם זה היה אחרת.' : 'אסמן בדף המכון שזה היה נכון רק בחלק.';
+  if (q === 'slotnew') return 'תודה, ככה אפשר להשוות בין הבוקר לאחה״צ במכון הזה.';
+  if (q === 'goal') return v === 'כן' ? '💪 יפה.' : v === 'קצת' ? 'גם זה משהו.' : 'קורה. אפשר לבקש מהמאמן בתחילת האימון הבא.';
+  if (q === 'did' && M.n === 1) return tkAnd(tkList(v)) + '. בפעם הבאה אשאל רק מה השתנה.';
+  if (q === 'stars2' && v === 'אותו דבר') return 'דעה שלא השתנתה אחרי ' + M.n + ' אימונים שווה יותר מרושם ראשון.';
+  return ''; }
+
+
+function tkPub(e, M) { const A = e.a, w = TK_DAY(new Date(e.at).getDay()) + ' ' + (e.slot === 'am' ? 'בוקר' : 'אחה״צ'), did = A.did || (A.same === 'כן, אותו דבר' ? M.did : '');
+  return [M.sch && A.sched ? '📋 לפי הלוח (' + w + '): ' + A.sched : '', did ? '🥊 עשינו (' + w + '): ' + did : '', A.back === 'כן' ? 'רוצה לחזור' : '', A.welcome ? 'קבלה לישראלים: ' + A.welcome : '', A.who === 'לא הייתי ממליץ' ? 'לא ממליץ' : A.who ? 'מתאים ל: ' + A.who : '', A.find ? 'למצוא את המכון: ' + A.find : ''].filter(Boolean).join(' · '); }
+const tkOpen = e => S.tkUp !== e.id && !(S.tkFail && S.tkFail.e.id === e.id) && !e.a.done && !e.a.vlog && !e.form && e.a.go !== 'לא הלכתי' && !jRecDone(e);
+
+function tkQuiet(all) { const L = all.filter(e => e.a.done).slice(-2); return L.length === 2 && L.every(e => e.a.done === 'דילג' && !e.a.stars && !e.a.did && !e.a.same) && Date.now() - L[1].at < 48 * 36e5; }
+
+function tkCur(d) { const now = Date.now(), all = tkEvents(d), e = all.filter(x => tkOpen(x) && now >= tkEnd(x) && now < x.at + 36 * 36e5).pop(); if (!e) return null;
+  const M = tkMem(e, all), F = tkFlow(e, M); return { e: e, M: M, F: F, q: F.find(x => !(x in e.a)) || '', quiet: tkQuiet(all) }; }
+const tkCam = () => !!(S.me && !S.me.viewAs && jCanVid() && (S.me.admin || S.me.v64));
+function tkChips(q, k) { const L = TK_Q[q][1] || [], multi = TK_Q[q][2];
+  return '<div class="chips" id="rvw"' + (multi ? ' data-multi="' + k + q + '"' : '') + '>' + L.map(x => '<button ' + (multi ? 'data-m="' + x + '"' : 'data-k="' + k + q + '" data-v="' + x + '"') + (q === 'stars' ? ' style="min-height:44px"' : '') + '>' + (q === 'stars' ? x.length + ' ★' + (x.length === 1 ? ' · גרוע' : x.length === 5 ? ' · מעולה' : '') : x) + '</button>').join('') + '</div>' + (multi ? '<button class="btn or" style="margin:0" data-mok disabled>✓ זה הכול</button>' : ''); }
+function jRevCard(d) {
+  const now = Date.now(), u = tkHeard(d); if (u) return tkConfirm(u);
+  if (S.tkFail) return '<div class="card" id="tkf0" style="border-color:#E25E10;gap:6px"><b>🎬 הסרטון על ' + jBdi(S.tkFail.e.gym) + ' עוד לא נשלח</b><div class="mut">הוא שמור כאן רק עד שסוגרים את האפליקציה.</div><div style="display:flex;gap:8px"><button class="btn or" style="margin:0" onclick="tkRetry()">לשלוח שוב</button><button class="btn line" style="margin:0" onclick="S.tkFail=null;render()">לוותר עליו</button></div></div>';
+  const c = tkCur(d);
+
+  if (c && !c.q && c.F.some(q => q !== 'go' && q in c.e.a) && !(S.tkFin = S.tkFin || {})[c.e.id]) { S.tkFin[c.e.id] = 1; tkFinish(c.e, c.M).catch(bgFail); }
+  const w = tkEvents(d).filter(e => e.a.vlog && !e.a.done && now - e.at < 36 * 36e5).pop();
+  if (w && !(c && c.q && !c.quiet && c.e.at > w.at)) return '<div class="card" id="tkw" style="gap:4px"><div class="kick">MINI VLOG · 🎬 קיבלתי את הסרטון</div><b>' + jBdi(w.gym) + '</b><div class="mut">נעבור עליו ונראה לך כאן מה הבנו, ואז רק מאשרים. עד אז לא נשאל על האימון הזה.</div></div>';
+  const a = jAns(), lost = jPlansAll(d).find(x => a['gr:' + x.id + ':go'] === 'לא הלכתי' && !a['gr:' + x.id + ':done'] && !a['gr:' + x.id + ':why'] && now < x.at + 36 * 36e5);
+  if (lost) return '<div class="card" style="border-color:#E25E10;gap:6px"><b>🥊 לא הלכת ל-' + jBdi(lost.gym) + ', קורה. מה קרה?</b><div class="mut">' + jRevWhen(lost) + '</div><div class="chips" id="rvw">' +
+    ['לא קמתי', 'הדרך הסתבכה', 'עייף או כואב', 'שיניתי תוכנית'].map(x => '<button data-k="gr:' + lost.id + ':why" data-v="' + x + '">' + x + '</button>').join('') + '</div><button class="btn or" style="margin:0" onclick="jPlanGym()">📅 לקבוע אימון חדש</button></div>';
+  if (!c || !c.q || (c.quiet && c.q !== 'go')) return ''; const e = c.e, k = 'gr:' + e.id + ':', L = c.F.filter(q => q !== 'go'), i = L.indexOf(c.q) + 1, start = !L.some(q => q in e.a), say = S.tkS && S.tkS.id === e.id ? S.tkS.t : '';
+  return '<div class="card" style="border-color:#E25E10;border-width:2px;gap:6px"><div class="kick">HOW WAS IT · איך היה האימון' + (c.q !== 'go' && L.length > 1 ? ' · שאלה ' + i + ' מתוך ' + L.length : '') + '</div>' + (say ? '<div class="mut" id="tks">💬 ' + say + '</div>' : '') +
+    '<b style="font-size:16px">🥊 ' + (c.q === 'sched' ? '' : jBdi(e.gym) + ': ') + tkText(c.q, e, c.M) + '</b><div class="mut" style="font-weight:800">' + jRevWhen(e) + '</div>' + tkChips(c.q, k) +
+    (start && L.length ? '<div class="tdl">' + (tkCam() ? '<button onclick="tkVlog(\'' + e.id + '\')">🎬 לספר במצלמה, בלי שאלות</button>' : '') + '<button onclick="tkVoice(\'' + e.id + '\')">🎙️ לספר בקול</button></div>' : '') +
+    (c.q !== 'go' ? '<button class="lnk" style="background:none;border:0;color:#666052;font-weight:700;padding:6px 0;text-align:right" data-k="' + k + 'done" data-v="דילג">לא לשאול עוד על האימון הזה</button>' : '') + '</div>'; }
+
+async function tkTrain(e, extra) { await api('jAdd', Object.assign({ kind: 'אימון', cat: e.gym, place: e.place, placeName: e.gym, t: Math.min(e.at, Date.now()), phase: JS.phase }, extra)); }
+
+async function tkFinish(e, M, how) { const A = e.a; await tkOut(e, M); await api('jAdd', { kind: 'תשובה', cat: 'gr:' + e.id + ':done', text: how || 'כן', phase: JS.phase }); }
+async function tkOut(e, M) { const A = e.a, pub = tkPub(e, M), st = tkStars(A.stars);
+  if (pub || st || A.txt || A.best) await tkTrain(e, { rate: st, review: pub, text: [A.stars, A.level ? 'קושי: ' + A.level : '', A.coach || '', A.cname ? 'מאמן: ' + A.cname : '', A.best ? 'הכי אהבתי: ' + A.best : '', A.txt].filter(Boolean).join(' · ').slice(0, 1950) || '✓' }); }
+async function tkSave(e, q, v) {
+  const all = tkEvents(), x = all.find(y => y.id === e.id) || e, M = tkMem(x, all);
+  await api('jAdd', { kind: 'תשובה', cat: 'gr:' + x.id + ':' + q, text: v, phase: JS.phase }); x.a[q] = v; if (q === 'go') x.yes = v !== 'לא הלכתי';
+
+  if ((q === 'go' && x.yes) || q === 'stars') await tkTrain(x, { rate: q === 'stars' ? tkStars(v) : 0, text: v });
+  if (q === 'go' && !x.yes) return;
+  const say = tkSay(q, v, x, M); S.tkS = say ? { id: x.id, t: say } : null;
+  if (!tkFlow(x, M).some(y => !(y in x.a))) { await tkFinish(x, M); S.tkS = null; if (q !== 'go') toast('🥊 ' + (say || 'נרשם, תודה. זה נכנס לדף המכון ועוזר למי שמגיע אחריך'), 4200); } }
+document.addEventListener('click', async ev => { const t = ev.target.closest && ev.target.closest('#rvw button,button[data-k^="gr:"],button[data-mok]'); if (!t) return;
+  const card = t.closest('.card'), box = card && card.querySelector('#rvw'), multi = box && box.dataset.multi;
+  if (multi && t.dataset.m) { const none = /^(בעצם דומה|לא הייתי ממליץ)$/, on = !t.classList.contains('s'); if (on) box.querySelectorAll('button').forEach(x => { if (none.test(t.dataset.m) || none.test(x.dataset.m)) x.classList.remove('s'); }); t.classList.toggle('s', on);
+    const ok = card.querySelector('[data-mok]'); if (ok) ok.disabled = !box.querySelector('.s'); return; }
+  const isOk = t.dataset.mok !== undefined, k = isOk ? multi : t.dataset.k; if (!k) return; const v = isOk ? [...box.querySelectorAll('.s')].map(x => x.dataset.m).join(', ') : t.dataset.v, p = k.split(':'), q = p[p.length - 1], id = p.slice(1, -1).join(':');
+  const grp = box ? [...box.querySelectorAll('button')].concat(t) : [t]; grp.forEach(x => x.disabled = true); t.classList.add('s');
+  try { const all = tkEvents(), e = all.find(x => x.id === id);
+    if (!e || q === 'why') { await api('jAdd', { kind: 'תשובה', cat: k, text: v, phase: JS.phase }); if (q === 'why') toast('👍 נרשם', 2500); }
+    else if (q === 'done') { await tkFinish(e, tkMem(e, all), 'דילג'); S.tkS = null; toast('👍 סבבה', 1800); }
+    else await tkSave(e, q, v);
+    render(); } catch (x) { fail(x); grp.forEach(y => y.disabled = false); if (!multi || isOk) t.classList.remove('s'); } });
+
+const TK_W = [['פדים', /פד(?:ים|ס)(?![א-ת])|\bpads?\b/], ['שק', /(?:^|[\s,ובעלה])שק(?:ים)?(?![א-ת])/], ['ספארינג', /ספ+א?רינג|sparring/], ['קלינץ׳', /קלינ[צץ]|clinch/], ['טכניקה', /טכניק|דריל/], ['איגרוף', /(?<!קיק)א[י]?גרוף(?! ?תאילנדי| ?צל)|(?<![a-z])boxing/], ['צל', /(?:אימון|איגרוף|קצת|ב|ו)\s?צל(?![א-ת])/], ['ריצה או חבל', /ריצה|רצנו|(?<![א-ת])חבל(?![א-ת])/], ['כוח וכושר', /כושר(?![א-ת])|שכיבות|כפיפות|סקוואט|אימון כוח/], ['וואי קרו', /ו+א?י ?קרו|wai ?kru/i]];
+const TK_NUM = { 'אחד': 1, 'אחת': 1, 'שתיים': 2, 'שניים': 2, 'שלוש': 3, 'שלושה': 3, 'ארבע': 4, 'ארבעה': 4, 'חמש': 5, 'חמישה': 5 };
+const TK_NOTNAME = /^(היה|הייתה|שלי|אחר|אחרת|חדש|חדשה|טוב|מעולה|אותו|תאילנדי|נתן|אמר|עבד|ממש|מאוד|היו|שם|לא|של|עם|ראשי|תאי|הזה|שהיה|כל|תיקן|עזר|צעק|מדבר|דיבר|את|לי|לנו|וגם|היום)$/;
+function tkHear(t) { const s = ' ' + String(t || '').replace(/[״"]/g, '').replace(/\s+/g, ' ').trim() + ' ', A = {}, no = i => { while (/[\s,]/.test(s[i] || '')) i++; return /(?:^|[\s,.])[ושה]?(?:לא|בלי|אין)\s+(?:[א-ת׳]+\s+){0,2}[ובהל]?$/.test(s.slice(Math.max(0, i - 30), i)); };
+  const did = [], nd = []; TK_W.forEach(w => { const m = s.match(w[1]); if (m) (no(m.index) ? nd : did).push(w[0]); }); if (did.length) A.did = did.join(', '); if (nd.indexOf('ספארינג') >= 0) A.spar = 'לא'; else if (did.indexOf('ספארינג') >= 0) A.spar = 'כן';
+  const n = s.match(/(?<![\d.,])([1-5]|אחד|אחת|שתיים|שניים|שלושה?|ארבעה?|חמישה|חמש)(?:[.,]5| וחצי)?\s*(?:כוכב|מתוך (?:5|חמש|חמישה))/) || s.match(/(?:נותנת?|ציון|דירוג)\s*(?:לו|לזה|של)?\s*([1-5]|שלוש|ארבע|חמש)(?![א-ת\d:])/); if (n) A.stars = '★'.repeat(+n[1] || TK_NUM[n[1]]);
+  const f = s.match(/(?:היה|אימון|ממש|די|קצת|מאוד)\s+(?:לי\s+)?(קשה|קל|בינוני|קרוע)(?![א-ת׳]| (?:למצוא|להגיע))/); if (f && !no(f.index)) A.level = f[1]; else if (/נקרעתי|הייתי גמור/.test(s)) A.level = 'קרוע';
+  const hit = r => { const m = s.match(r); return m && !no(m.index) ? m : null; };
+  if (hit(/עמוס|מפוצץ|הרבה אנשים|צפוף/)) A.crowd = 'עמוס'; else if (hit(/כמעט ריק|מעט אנשים|היינו לבד|היה ריק/)) A.crowd = 'כמעט ריק';
+  const bk = s.match(/ש?אחזור|לחזור (?:לשם|לעוד)|רוצה לחזור|חוזרת? (?:לשם|מחר)/); if (bk) { const pre = s.slice(Math.max(0, bk.index - 30), bk.index); A.back = /(?:לא בטוח|לא בטוחה|אולי|לא יודעת?)\s*(?:אם\s*)?$/.test(pre) ? 'אולי' : /(?:^|\s)לא\s+(?:[א-ת]+\s+){0,2}$/.test(pre) ? 'לא' : 'כן'; }
+  const fd = s.match(/קשה (?:למצוא|להגיע)|הסתבכתי|לא מצאתי|הלכתי לאיבוד/), fe = s.match(/קל (?:למצוא|להגיע)|מצאתי מיד/); if (fd) A.find = no(fd.index) && /קשה/.test(fd[0]) ? 'קל' : 'קשה'; else if (fe) A.find = no(fe.index) ? 'קשה' : 'קל';
+  const c = s.match(/(?:המאמן|מאמן|המאמנת|(?<!וואי |ואי )קרו)\s+(?:שלי\s+|שלנו\s+)?(?:היה\s+|בשם\s+|קוראים לו\s+)?(?:קרו\s+)?([א-ת]{2,12}|[A-Z][a-z]{1,12})(?![א-ת])/); if (c && !TK_NOTNAME.test(c[1])) A.cname = c[1];
+  const b = s.match(/הכי (?:אהבתי|נהניתי|כיף היה|טוב היה)\s+(?:את\s+)?([^.,!?\n]{2,60})/); if (b) A.best = b[1].trim();
+  return A; }
+function tkVoice(id) { const all = tkEvents(), e = all.find(x => x.id === id); if (!e) return;
+  const o = sheet(head('🎙️ לספר על האימון') + '<div class="mut">נוגעים בתיבה, לוחצים על המיקרופון 🎤 שבמקלדת ומדברים. אפשר גם להקליד.</div><div class="card" style="gap:6px;padding:10px 12px">' + tkPrompts(e, tkMem(e, all)).map(x => '<div>' + x + '</div>').join('') + '</div><textarea id="tkt" style="min-height:110px" placeholder="למשל: היה מעולה, 5 כוכבים. עשינו פדים וקלינץ׳, והכי אהבתי את הסבב האחרון"></textarea><button class="btn or" id="go">לראות מה הבנתי</button>');
+  o.querySelector('#go').onclick = () => { const t = o.querySelector('#tkt').value.trim(); if (t.length < 4) return o.querySelector('#tkt').focus(); const A = tkHear(t); A.txt = t.slice(0, 1800); closeSheet(); tkReview(e, A, {}); }; }
+
+const tkShow = (q, v) => q === 'stars' ? tkStars(v) + ' מתוך 5' : esc(v), TK_ORD = ['stars', 'sched', 'did', 'spar', 'level', 'cname', 'best', 'crowd', 'welcome', 'find', 'back', 'who'];
+const tkRows = A => TK_ORD.filter(q => A[q] && !(q === 'spar' && /ספארינג/.test(A.did || '')));
+
+function tkHeard(d) { const it = (d || JS.data || {}).items || [], L = it.filter(i => i.kind === 'הבנתי' && Date.now() - i.t < 36 * 36e5 && !it.some(x => x.kind === 'סימון' && x.cat === 'הבנתי' && String(x.text).split(' ')[0] === i.id)); if (!L.length) return null; const all = tkEvents(d); for (const r of L) { const u = tkHeard1(r, all); if (u) return u; } return null; }
+function tkHeard1(r, all) { let j = null; try { j = JSON.parse(r.text); } catch (x) { return null; } if (!j || typeof j !== 'object') return null; const e = all.find(x => x.id === j.ev) || all.find(x => x.a.vlog === r.media); if (!e || e.a.done) return null; const A = {}; Object.keys(j.a || {}).forEach(q => { if (TK_Q[q] && j.a[q] != null && j.a[q] !== '') A[q] = q === 'stars' ? '★'.repeat(Math.max(1, Math.min(5, +j.a[q] || tkStars(j.a[q])))) : String(j.a[q]); }); return tkRows(A).length ? { id: r.id, e: e, A: A, Q: j.q || {} } : null; }
+function tkConfirm(u) {
+  return '<div class="card" id="tkc" style="border-color:#4AAAE1;border-width:2px;gap:6px"><div class="kick">WHAT I HEARD · 🎬 זה מה שהבנתי מהסרטון</div><b style="font-size:16px">🥊 ' + jBdi(u.e.gym) + '</b><div class="mut" style="font-weight:800">' + jRevWhen(u.e) + '</div>' + tkRows(u.A).map(q => '<div class="tdi"><b>' + TK_Q[q][0] + ':</b> ' + tkShow(q, u.A[q]) + (u.Q[q] ? '<br><small class="mut">אמרת: "' + esc(String(u.Q[q]).slice(0, 90)) + '"</small>' : '') + '</div>').join('') +
+    '<div class="mut">הדירוג ומה שעשיתם יופיעו בדף המכון. הסרטון, שם המאמן ומה שאמרת במילים נשארים אצלך.</div>' +
+    '<div style="display:flex;gap:8px"><button class="btn or" style="margin:0" onclick="tkOk(this,\'' + esc(u.id) + '\')">✓ נכון, לשמור</button><button class="btn line" style="margin:0" onclick="tkEdit(\'' + esc(u.id) + '\')">✏️ לשנות</button></div></div>'; }
+async function tkOk(b, id) { const u = tkHeard(); if (!u || u.id !== id) return render(); busy(b, 1); try { await tkAll(u.e, u.A, u.id); render(); } catch (x) { fail(x); busy(b, 0); } }
+function tkEdit(id) { const u = tkHeard(); if (u && u.id === id) tkReview(u.e, Object.assign({}, u.A), u.Q, u.id); }
+
+async function tkAll(e, A, rid) { const all = tkEvents(), x = all.find(y => y.id === e.id) || e, M = tkMem(x, all), B = {}; Object.keys(A).forEach(q => { if (A[q] && TK_Q[q]) B[q] = String(A[q]).slice(0, q === 'txt' ? 1800 : 300); }); if (!x.a.go) B.go = 'הגעתי בזמן'; B.done = 'כן';
+
+  const old = Object.assign({}, x.a); Object.assign(x.a, B); x.yes = true; try { await tkOut(x, M); const sm = Object.assign({}, B); delete sm.txt; await api('jAdd', { kind: 'תשובה', cat: 'gr:' + x.id + ':all', text: JSON.stringify(sm), phase: JS.phase }); } catch (z) { x.a = old; throw z; }
+  try { const dr = draftAll(); Object.keys(dr).forEach(k => { if (/לספר על האימון/.test(k)) delete dr[k]; }); draftPut(dr); } catch (z) {}
+  if (rid) await api('jAdd', { kind: 'סימון', cat: 'הבנתי', text: rid + ' אושר', phase: JS.phase }).catch(bgFail); S.tkS = null; toast('🥊 נשמר. זה נכנס לדף המכון ועוזר למי שמגיע אחריך', 3500); }
+function tkReview(e, A, Q, rid) {
+  const o = sheet(head('✅ זה מה שהבנתי') + '<div class="mut">' + jBdi(e.gym) + ' · ' + jRevWhen(e).replace('📅 ', '') + '</div><div id="tked"></div><button class="btn or" id="go">✓ נכון, לשמור</button><div class="mut" id="tkn"></div>'), box = o.querySelector('#tked'); let ed = '';
+
+  const draw = () => { const L = tkRows(A), miss = ['stars', 'did'].find(q => !A[q]);
+    box.innerHTML = (L.length ? '' : '<div class="mut">לא זיהיתי פרטים, אבל מה שסיפרת יישמר ביומן שלך. אפשר להוסיף כאן:</div>') + L.concat(miss ? [miss] : []).map(q => '<div class="tdi"><div class="jl"><span><b>' + TK_Q[q][0] + ':</b> ' + (A[q] ? tkShow(q, A[q]) : '<span class="mut">חסר</span>') + '</span><button data-ed="' + q + '">' + (ed === q ? 'סגור' : A[q] ? 'לשנות' : 'להוסיף') + '</button></div>' +
+      (ed === q ? (TK_Q[q][1] ? '<div class="chips">' + TK_Q[q][1].map(v => '<button data-ev="' + v + '"' + (tkList(A[q]).indexOf(v) >= 0 ? ' class="s"' : '') + '>' + (q === 'stars' ? v.length + ' ★' : v) + '</button>').join('') + '</div>' : '<input id="tki" value="' + esc(A[q] || '') + '">') + (A[q] ? '<button class="more" data-rm="' + q + '">להוריד את השורה</button>' : '') : '') + '</div>').join('');
+    o.querySelector('#tkn').textContent = 'הדירוג ומה שעשיתם יופיעו בדף המכון. ' + (A.txt ? 'מה שסיפרת במילים נשאר רק ביומן שלך.' : 'הסרטון נשאר פרטי.'); };
+  const keep = () => { const i = box.querySelector('#tki'); if (i && ed) A[ed] = i.value.trim(); };
+  box.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.ed) { keep(); ed = ed === b.dataset.ed ? '' : b.dataset.ed; } else if (b.dataset.rm) { delete A[b.dataset.rm]; ed = ''; } else if (b.dataset.ev) { const v = b.dataset.ev; if (TK_Q[ed][2]) { const L = tkList(A[ed]), i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); A[ed] = L.join(', '); } else { A[ed] = v; ed = ''; } } draw(); };
+  draw(); o.querySelector('#go').onclick = async ev => { keep(); busy(ev.target, 1); try { await tkAll(e, A, rid); closeSheet(); render(); } catch (x) { fail(x); busy(ev.target, 0); } }; }
+
+function tkPrompts(e, M) {
+  const sch = M.sch && !M.ver ? '📋 המכון כותב שעושים ' + tkAnd(M.sch.s.h) + '. זה מה שהיה?' : '';
+  if (M.n === 1) return ['⭐ איך היה האימון, מ-1 עד 5?', '🧭 היה קל להגיע ולמצוא את המכון?' + (jWay(e.gym) ? ' המסלול שנתנו לך עזר?' : ''), sch || '🥊 מה עשיתם באימון?', '❤️ מה הכי אהבת? ומי היה המאמן, אם שמעת את השם', '🔁 תרצה לחזור? למי היית ממליץ?'];
+  return ['⭐ איך היה הפעם, מ-1 עד 5? ולעומת הפעם הקודמת?', sch || '🔄 מה היה שונה מהאימון של ' + tkAgo(M.last.at) + '?', '👤 עם איזה מאמן התאמנת הפעם?', M.goal ? '🎯 רצית לעבוד על ' + esc(M.goal) + '. יצא?' : '❤️ איזה חלק הכי אהבת?', M.n > 2 ? '👥 למי היית ממליץ על המכון?' : '🔁 תרצה לחזור לשם?']; }
+const TK_MAX = 120, tkLive = () => !HAS_GAS && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+function tkVlog(id) { const all = tkEvents(), e = all.find(x => x.id === id); if (!e) return; const P = tkPrompts(e, tkMem(e, all));
+  const o = sheet(head('🎬 מיני ולוג על האימון') + '<div class="mut">30 שניות עד 2 דקות, רק על האימון. לא חייבים לענות על הכול.</div><div class="card" style="gap:8px">' + P.map(x => '<div style="line-height:1.4">' + x + '</div>').join('') + '</div><button class="btn or" id="go">🎬 לפתוח מצלמה</button><button class="btn line" id="tkf">לבחור סרטון שכבר צילמתי</button><div class="mut">הסרטון פרטי: רק אתה והצוות. נראה לך כאן מה הבנו ממנו, ואז רק מאשרים.</div>');
+  o.querySelector('#go').onclick = () => { closeSheet(); if (tkLive()) tkRec(e, P); else tkFile(e, 1); }; o.querySelector('#tkf').onclick = () => { closeSheet(); tkFile(e); }; }
+function tkFile(e, cam) { S.tkPick = Date.now(); const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.id = 'tkfile'; if (cam) i.setAttribute('capture', 'user'); i.style.display = 'none'; document.body.appendChild(i);
+  i.onchange = async () => { const f = i.files[0]; i.remove(); S.tkPick = 0; if (!f) return; const dur = await vidDur(f); if (dur > TK_MAX + 5) { const o = sheet(head('הסרטון ארוך מדי') + '<div class="ptxt">מיני ולוג הוא עד 2 דקות, וזה ' + Math.floor(dur / 60) + ':' + String(Math.floor(dur % 60)).padStart(2, '0') + '.</div><div class="mut">אפשר לקצר אותו באפליקציית התמונות של הטלפון, או לשלוח אותו כוולוג מלא של עד 10 דקות.</div><button class="btn or" id="a">לצלם קצר</button><button class="btn line" id="b">לשלוח כוולוג מלא</button>');
+      o.querySelector('#a').onclick = () => { closeSheet(); tkVlog(e.id); }; o.querySelector('#b').onclick = () => { closeSheet(); jVlog(); }; return; } tkSend(e, f, dur); }; i.click(); setTimeout(() => i.remove(), 600000); }
+let TKR = null;
+function tkRecStop() { const r = TKR; TKR = null; if (!r) return; clearInterval(r.iv); try { if (r.rec && r.rec.state !== 'inactive') { r.rec.onstop = null; r.rec.stop(); } } catch (x) {} r.st.getTracks().forEach(t => t.stop()); if (r.url) URL.revokeObjectURL(r.url); r.el.remove(); }
+async function tkRec(e, P, face) {
+  tkRecStop(); let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: face || 'user', width: { ideal: 720 }, height: { ideal: 1280 } } }); } catch (x) { console.warn('cam', x); const o = sheet(head('המצלמה לא נפתחה כאן') + '<div class="mut">אפשר לצלם במצלמה הרגילה של הטלפון, והסרטון יחזור לכאן.</div><button class="btn or" id="go">🎬 לפתוח את המצלמה של הטלפון</button>'); o.querySelector('#go').onclick = () => { closeSheet(); tkFile(e, 1); }; return; }
+  const el = document.createElement('div'), back = face === 'environment'; el.id = 'tkcam'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'צילום מיני ולוג');
+  el.innerHTML = '<video id="tkv" muted autoplay playsinline' + (back ? '' : ' style="transform:scaleX(-1)"') + '></video><div class="tkt"><button id="tkx" aria-label="לסגור את המצלמה">✕</button><b id="tkc2" dir="ltr">0:00 / 2:00</b><button id="tkfl" aria-label="להחליף בין מצלמה קדמית לאחורית">🔄</button></div><div class="tkp"><div id="tkq"></div><button id="tknx">לשאלה הבאה ›</button></div><div class="tkb"><button id="tkr">● להתחיל לצלם</button></div>';
+  document.body.appendChild(el); const $c = s => el.querySelector(s), v = $c('#tkv'), R = TKR = { el: el, st: st, i: 0, t: 0 }; v.srcObject = st;
+  const q = () => { $c('#tkq').innerHTML = P[R.i] + '<small>' + (R.i + 1) + ' מתוך ' + P.length + '</small>'; $c('#tknx').style.visibility = R.i < P.length - 1 ? '' : 'hidden'; }; q();
+  $c('#tkx').onclick = tkRecStop; $c('#tknx').onclick = () => { R.i = Math.min(P.length - 1, R.i + 1); q(); }; $c('#tkfl').onclick = () => { if (!R.rec) tkRec(e, P, back ? 'user' : 'environment'); };
+  const clk = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const stopped = () => { clearInterval(R.iv); const mt = (R.rec.mimeType || 'video/mp4').split(';')[0], f = new File(R.ch, 'mini_' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '') + (/mp4/.test(mt) ? '.mp4' : '.webm'), { type: mt }); st.getTracks().forEach(t => t.stop());
+    R.url = URL.createObjectURL(f); v.srcObject = null; v.src = R.url; v.muted = false; v.controls = true; v.style.transform = ''; try { v.pause(); } catch (x) {} $c('.tkp').remove(); $c('#tkfl').style.visibility = 'hidden';
+    $c('.tkb').innerHTML = (R.t < 10 ? '<div>רק ' + Math.round(R.t) + ' שניות. אפשר לשלוח, או לצלם שוב ולספר יותר</div>' : '') + '<button id="tks1">✓ לשלוח</button><button id="tks2" class="ln">לצלם שוב</button>';
+    $c('#tks1').onclick = () => { if (S.tkUp) return toast('עדיין מעלה את הסרטון הקודם. עוד רגע'); const d = R.t; tkRecStop(); tkSend(e, f, d); }; $c('#tks2').onclick = () => tkRec(e, P, face); };
+  $c('#tkr').onclick = () => { const b = $c('#tkr'); if (R.rec) { if (R.rec.state === 'recording') { b.disabled = true; R.rec.stop(); } return; }
+    const ty = ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(x => MediaRecorder.isTypeSupported(x)); R.ch = []; R.rec = new MediaRecorder(st, Object.assign({ videoBitsPerSecond: 1600000 }, ty ? { mimeType: ty } : {})); R.rec.ondataavailable = x => { if (x.data && x.data.size) R.ch.push(x.data); }; R.rec.onstop = stopped;
+    R.rec.start(1000); const t0 = performance.now(); b.textContent = '■ לסיים'; b.classList.add('on'); $c('#tkfl').style.visibility = 'hidden'; R.iv = setInterval(() => { R.t = (performance.now() - t0) / 1000; $c('#tkc2').textContent = clk(R.t) + ' / 2:00'; if (R.t >= TK_MAX && R.rec.state === 'recording') R.rec.stop(); }, 250); }; }
+
+S.tkUp = ''; S.tkFail = null;
+function tkRetry() { const x = S.tkFail; if (x) tkSend(x.e, x.f, x.dur); }
+async function tkSend(e, f, dur) { if (S.tkUp) return toast('עדיין מעלה את הסרטון הקודם'); const big = jVidCheck(f); if (big) return toast(big, 5000); S.tkUp = e.id; S.tkFail = null; if (!$('#ov')) quietRender(); toast('🎬 מעלה את הסרטון. להשאיר את האפליקציה פתוחה עד שזה נגמר', 4000);
+
+  try { const id = f._id || (f._id = await jUpload(f, () => 0)), r = f._row || (f._row = await api('vlogDone', { id: id, dur: Math.round(dur || 0), text: '🥊 מיני ולוג · ' + e.id + ' · ' + e.gym, phase: JS.phase }));
+    await api('jAdd', { kind: 'תשובה', cat: 'gr:' + e.id + ':vlog', text: String((r && r.id) || 'כן'), phase: JS.phase }); if (!e.r) await tkTrain(e, { text: '🎬 מיני ולוג' }); toast('✅ הסרטון אצלנו. נראה לך כאן מה הבנו', 3500); S.tkUp = ''; if (!$('#ov') && !tpTyping()) render(); else S.dirty = 1; }
+  catch (x) { S.tkUp = ''; S.tkFail = { e: e, f: f, dur: dur }; quietRender(); const o = sheet(head('⚠️ הסרטון לא נשלח') + '<div class="mut">' + esc(errTxt(x)) + '</div><button class="btn or" id="go">לנסות שוב</button><button class="btn line" onclick="closeSheet()">לא עכשיו</button>'); o.querySelector('#go').onclick = () => { closeSheet(); tkRetry(); }; } finally { S.tkUp = ''; } }
+
+tpAdd({ when: async () => { if (S.tkUp || Date.now() - (S.tkPick || 0) < 3 * 6e4) return ''; if (!S.me.prof && !S.me.admin) return ''; const d = JS.data || (JS.data = await apiC('journal')); if (!d || !d.trip) return ''; if (!S.placeList) await placesList().catch(() => 0); const c = tkCur(d); if (!c || c.quiet || Date.now() > tkEnd(c.e) + 4 * 36e5 || tkHeard(d)) return '';
+  const L = c.F.filter(q => q !== 'go'); return L.length && !L.some(q => q in c.e.a) ? 'tk:' + c.e.id : ''; }, show: k => tkPop(k.slice(3)) });
+function tkPop(id) { const all = tkEvents(), e = all.find(x => x.id === id); if (!e) return; const n = tkPick(e, tkMem(e, all)).length, cam = tkCam(), b = (x, a, c) => '<button class="btn ' + (c || 'line') + '" style="margin:0" data-p="' + a + '">' + x + '</button>';
+  const o = sheet(head('🥊 איך היה האימון?') + '<div class="mut" style="font-weight:800">' + jBdi(e.gym) + ' · ' + jRevWhen(e).replace('📅 ', '') + '</div>' + (cam ? '<div class="mut">הכי נוח לספר במצלמה, 30 שניות עד 2 דקות. נחזיר לך סיכום, ואז רק מאשרים.</div>' + b('🎬 מיני ולוג', 'v', 'or') : '') + b('👆 לענות על ' + (n === 1 ? 'שאלה אחת קצרה' : n + ' שאלות קצרות'), 'q', cam ? 'line' : 'or') + b('🎙️ לספר בקול', 's') +
+    '<div class="tdl"><button data-p="z">⏰ בעוד שעה</button>' + (e.ck ? '' : '<button data-p="x">לא הלכתי</button>') + '<button data-p="n">לא רוצה לספר על האימון הזה</button></div>');
+  o.querySelectorAll('[data-p]').forEach(x => x.onclick = async () => { const a = x.dataset.p; if (a === 'z') { tpSnooze('tk:' + id, 1); closeSheet(); return toast('⏰ אזכיר בעוד שעה, אם האפליקציה פתוחה'); }
+    if (a === 'v') { closeSheet(); return tkVlog(id); } if (a === 's') { closeSheet(); return tkVoice(id); }
+    if (a === 'q') { closeSheet(); go('today'); const t0 = Date.now(), f = () => { const c = $('#rvw'); if (c) c.scrollIntoView({ block: 'center' }); else if (Date.now() - t0 < 6000) setTimeout(f, 200); }; return setTimeout(f, 300); }
+    busy(x, 1); try { await api('jAdd', { kind: 'תשובה', cat: 'gr:' + id + ':' + (a === 'x' ? 'go' : 'done'), text: a === 'x' ? 'לא הלכתי' : 'דילג', phase: JS.phase }); closeSheet(); toast('👍 סבבה'); render(); } catch (z) { fail(z); busy(x, 0); } }); }
+
+const TK_RX1 = /📋 לפי הלוח \(יום ([א-ש])׳ (בוקר|אחה״צ)\): (כן|חלקית|לא)/g, TK_RX2 = /🥊 עשינו \(יום ([א-ש])׳ (בוקר|אחה״צ)\): ([^·]+)/g;
+const tkStrip = t => String(t || '').replace(TK_RX1, '').replace(TK_RX2, '').split(/\s*·\s*/).map(x => x.trim()).filter(Boolean).join(' · ');
+function tkPlace(p) { const V = [], D = [], at = (m, r) => ({ d: 'אבגדהוש'.indexOf(m[1]), sl: m[2] === 'בוקר' ? 'am' : 'pm', by: r.byId, t: r.t }); (p.revs || []).forEach(r => { const t = String(r.text || ''); [...t.matchAll(TK_RX1)].forEach(m => V.push(Object.assign(at(m, r), { v: m[3] }))); [...t.matchAll(TK_RX2)].forEach(m => D.push(Object.assign(at(m, r), { L: tkList(m[3].trim()) }))); });
+  const g = tkGymS(p.name), now = Date.now(), ppl = L => new Set(L.map(x => x.by)).size, who = n => n === 1 ? 'מתאמן אחד' : n + ' מתאמנים'; let h = '';
+  if (g && g.S.some(s => s.h)) h += '<div class="kick">TIMETABLE · 📋 מה המכון כותב שעושים</div>' + g.S.filter(s => s.h).map(s => { const sl = tkHm(s.s) < 720 ? 'am' : 'pm', X = V.filter(x => x.sl === sl && s.d.indexOf(x.d) >= 0 && !(s.g && g.S.some(z => !z.g && z.h && z.d.indexOf(x.d) >= 0 && (tkHm(z.s) < 720 ? 'am' : 'pm') === sl)) && now - x.t < 90 * 864e5).sort((a, b) => b.t - a.t), n = ppl(X.filter(x => x.v === 'כן'));
+    const yes = X.filter(x => x.v !== 'לא').length, st = s.m && X.length ? '<b>היה ב-' + yes + ' מתוך ' + X.length + (X.length === 1 ? ' אימון שדווח' : ' אימונים שדווחו') + '</b>' : !X.length ? '<span class="mut">עוד לא נבדק מול מתאמנים</span>' : X[0].v === 'כן' ? '<span class="ver">✓ ' + who(n) + (n === 1 ? ' אישר' : ' אישרו') + ', ' + dmy(jDate(X[0].t)) + '</span>' : '<b style="color:#B3261E">⚠️ ב-' + dmy(jDate(X[0].t)) + ' ' + (X[0].v === 'לא' ? 'עשו משהו אחר' : 'זה היה נכון רק בחלק') + '</b>';
+    return '<div class="tdi"><b>' + (s.g ? (s.m ? 'ברוב הימים' : 'כל אימון') + ' ' + TK_SL[sl] : s.d.map(TK_DAY).join(', ')) + ' · ' + jBdi(s.s + (s.e ? '-' + s.e : '')) + '</b><br>' + s.h.join(', ') + '<br>' + st + '</div>'; }).join('') + '<div class="mut">לפי אתר המכון, נבדק ב-' + g.chk + '.</div>';
+  const R = ['am', 'pm'].map(sl => { const X = D.filter(x => x.sl === sl && now - x.t < 180 * 864e5); if (!X.length) return ''; const c = {}, n = ppl(X); X.forEach(x => x.L.forEach(k => { c[k] = (c[k] || 0) + 1; }));
+    return '<div class="tdi"><b>' + (sl === 'am' ? '🌅 בבוקר' : '🌇 אחה״צ') + '</b><br>' + Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 5).map(k => esc(k) + (X.length > 1 ? ' (ב-' + c[k] + ' מתוך ' + X.length + ')' : '')).join(' · ') + '<br><small class="mut">' + (X.length === 1 ? 'אימון אחד' : X.length + ' אימונים') + ' של ' + who(n) + ', אחרון ' + dmy(jDate(Math.max.apply(null, X.map(x => x.t)))) + (n === 1 ? '. דיווח של עוד אנשים יראה אם זה קבוע' : '') + '</small></div>'; }).join('');
+  if (R) h += '<div class="kick">WHAT YOU DO · 🥊 מה עשו באימון, לפי מי שהיה</div>' + R;
+  return h ? '<div class="card" id="tkp" style="gap:6px">' + h + '</div>' : ''; }
 
 
 
